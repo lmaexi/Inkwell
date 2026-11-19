@@ -1,0 +1,97 @@
+
+.reports .panel-title { font-size: 15px; }
+.reports .panel-sub { margin-top: 6px; font-size: 11px; }
+
+/* ---------- Period row ---------- */
+.period {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.period-left { display: flex; align-items: center; gap: 10px; }
+.period-left strong { color: var(--text); font-weight: 800; }
+.period .bx { font-size: 16px; }
+
+/* ---------- KPI cards ---------- */
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+.kpi { display: flex; align-items: center; gap: 14px; padding: 16px 20px; }
+
+.kpi .tile { width: 40px; height: 40px; font-size: 20px; flex: none; }
+
+.kpi-label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.kpi-value { display: block; margin: 4px 0; font-size: 26px; font-weight: 700; }
+.kpi small { font-size: 11px; color: var(--muted); }
+
+.kpi.alert .kpi-value { color: var(--danger); }
+
+/* ---------- Layout ---------- */
+.rep-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.rep-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+/* ---------- Income chart ---------- */
+.rep-chart .bars { height: 210px; margin-top: 16px; }
+.rep-chart .bar-col { justify-content: flex-end; }
+.bar-val { font-size: 9px; font-weight: 700; color: var(--muted); }
+.bar-col.today .bar-val { color: var(--lav-text); }
+
+.chart-totals {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.chart-totals span { display: block; font-size: 11px; color: var(--muted); }
+.chart-totals strong { display: block; margin-top: 4px; font-size: 14px; font-weight: 800; }
+
+/* ---------- Chips ---------- */
+.badge.danger { background: var(--danger-soft); color: var(--danger); }
+.badge.neutral { background: #EFEAF5; color: var(--muted); }
+
+/* ---------- Overdue list ---------- */
+.overdue { margin-top: 20px; }
+
+.od-item { padding: 14px 0; }
+.od-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.od-top strong { font-weight: 800; }
+.od-fee { font-weight: 800; color: var(--danger); }
+.od-title { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.od-due { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10px; color: var(--muted); }
+
+.btn-block { width: 100%; margin-top: 12px; }
+.btn-sm { padding: 8px 14px; font-size: 11px; border-radius: 8px; }
+
+/* ---------- Tables ---------- */
+.rep-table th { font-size: 10px; text-transform: uppercase; }
+.rep-table td { font-size: 12px; }
+.rep-table td:first-child { font-weight: 800; }
+.rep-table td.muted { color: var(--muted); font-weight: 400; }
+.rep-table .num { text-align: right; }
+.rep-table .fee { font-weight: 800; color: var(--danger); }
+
+.cust-ref { display: block; margin-top: 3px; font-size: 10px; font-weight: 400; color: var(--muted); }
+
+.rep-note { padding: 16px 22px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+
+/* ---------- Footnote ---------- */
+.footnote { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.footnote .bx { font-size: 16px; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 1000px) {
+    .rep-split, .rep-duo { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+    .kpis { grid-template-columns: minmax(0, 1fr); }
+}

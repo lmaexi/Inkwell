@@ -1,0 +1,162 @@
+/* settings.css - only what is unique to Admin settings
+   (uses .panel, .btn, .badge, .card-head ... from dashboard.css) */
+
+.st .panel-title { font-size: 15px; }
+
+/* ---------- Alerts ---------- */
+.st-alert { padding: 12px 16px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+.st-alert.success { background: #E4F4EA; color: #1F6B3A; }
+.st-alert.error { background: var(--danger-soft); color: var(--danger); }
+
+/* ---------- Shop-wide defaults bar ---------- */
+.st-defaults {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.st-defaults-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--text); }
+.st-defaults-title .bx { font-size: 16px; color: var(--lav-text); }
+.st-defaults-right { margin-left: auto; }
+
+/* ---------- Sections ---------- */
+#settingsForm { display: flex; flex-direction: column; gap: 20px; }
+
+.st-section { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; padding: 26px 28px; }
+
+.st-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-bottom: 14px;
+    border-radius: 8px;
+    background: var(--lav-soft);
+    color: var(--lav-soft-text);
+    font-size: 17px;
+}
+
+.st-side h2 { font-size: 15px; font-weight: 800; }
+.st-side p { margin-top: 8px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+.st-body { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.st-body hr { border: 0; border-top: 1px solid var(--border); }
+
+/* ---------- Toggle rows ---------- */
+.st-toggle { display: flex; align-items: center; justify-content: space-between; gap: 20px; cursor: pointer; }
+.st-toggle-text strong { display: block; font-size: 12px; font-weight: 800; }
+.st-toggle-text small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+.st-switch { position: relative; display: flex; align-items: center; gap: 10px; flex: none; }
+.st-state { font-size: 10px; font-weight: 700; color: var(--muted); }
+.st-switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.st-switch i {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: #D9CFE6;
+    transition: background 0.15s;
+}
+
+.st-switch i::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(27, 21, 40, 0.25);
+    transition: transform 0.15s;
+}
+
+.st-switch input:checked + i { background: var(--lav-deep); }
+.st-switch input:checked + i::after { transform: translateX(16px); }
+.st-switch input:focus-visible + i { outline: 2px solid var(--lav-deep); outline-offset: 2px; }
+
+/* ---------- Fields ---------- */
+.st-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.st-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+.st-field label, .st-label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 800; }
+
+.st-field select,
+.st-field input[type="number"] {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--card);
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--text);
+}
+
+.st-field select {
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B6275' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+
+.st-field select:focus,
+.st-field input:focus { outline: 0; border-color: var(--lav); }
+
+.st-input { position: relative; }
+.st-suffix { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); font-size: 11px; color: var(--muted); pointer-events: none; }
+.st-prefix { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); font-size: 12px; color: var(--muted); pointer-events: none; }
+.st-field input.has-prefix { padding-left: 30px; }
+.st-field input[type="number"] { -moz-appearance: textfield; }
+.st-field input[type="number"]::-webkit-outer-spin-button,
+.st-field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.st-input .st-suffix + input, .st-input input:not(.has-prefix) { padding-right: 54px; }
+
+/* ---------- Document chips ---------- */
+.st-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.st-chip { position: relative; cursor: pointer; }
+.st-chip input { position: absolute; opacity: 0; pointer-events: none; }
+
+.st-chip span {
+    display: inline-block;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.st-chip input:checked + span { background: var(--lav-soft); border-color: var(--lav); color: var(--lav-soft-text); }
+.st-chip input:focus-visible + span { outline: 2px solid var(--lav-deep); outline-offset: 2px; }
+
+/* ---------- Notes ---------- */
+.st-note { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--lav-soft-text); }
+.st-note .bx { font-size: 15px; }
+.st-fine { font-size: 11px; color: var(--muted); }
+
+/* ---------- Save bar ---------- */
+.st-savebar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 24px; }
+.st-savebar strong { display: block; font-size: 11px; }
+.st-savebar small { display: block; margin-top: 4px; font-size: 10px; color: var(--muted); }
+.st-save-actions { display: flex; gap: 10px; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 1000px) {
+    .st-section { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+
+@media (max-width: 700px) {
+    .st-grid-2, .st-grid-3 { grid-template-columns: minmax(0, 1fr); }
+    .st-defaults-right { margin-left: 0; }
+}

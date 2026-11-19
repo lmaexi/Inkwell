@@ -1,0 +1,231 @@
+/* rent.css - only what is unique to the Rent page */
+
+/* date field with a calendar icon */
+.input-icon { position: relative; }
+.input-icon .bx {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    font-size: 16px;
+    color: var(--muted);
+    pointer-events: none;
+}
+.form-grid .input-icon input { padding-left: 40px; }
+
+/* summary: book + borrower */
+.book-line { margin-bottom: 20px; }
+
+/* "Return by" highlight */
+.return-box {
+    margin-bottom: 8px;
+    padding: 16px;
+    border-radius: 10px;
+    background: var(--lav-soft);
+}
+
+.return-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--lav-soft-text);
+}
+
+.return-box strong { display: block; margin: 8px 0 6px; font-size: 20px; font-weight: 800; }
+.return-box small { font-size: 11px; font-weight: 600; color: var(--lav-text); }
+
+/* eligibility line under the summary */
+.eligible {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 4px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.eligible .bx { font-size: 16px; color: var(--lav-text); }
+
+
+/* =========================================================
+   PASTE THIS AT THE END OF dashboard.css
+   Shared by every page: Sell, Rent, Return ...
+   ========================================================= */
+
+:root { --faint: #A69DB3; }
+
+/* ---------- Topbar avatar ---------- */
+.user .avatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--lav-soft);
+    color: var(--lav-soft-text);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+/* ---------- Form pages: main column + summary column ---------- */
+.form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+    align-items: start;
+}
+
+.col-main { display: flex; flex-direction: column; gap: 24px; }
+.col-side { display: flex; flex-direction: column; gap: 16px; }
+
+.form-grid .panel-title { font-size: 15px; }
+.form-grid .panel-sub { margin: 6px 0 28px; font-size: 11px; }
+
+/* ---------- Fields ---------- */
+.form-grid .field { margin-bottom: 20px; }
+.form-grid .field:last-child { margin-bottom: 0; }
+
+.form-grid label,
+.form-grid .label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.form-grid input[type="text"],
+.form-grid input[type="number"],
+.form-grid select {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--text);
+}
+
+.form-grid select {
+    appearance: none;
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B6275' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+}
+
+.form-grid input:focus,
+.form-grid select:focus { border-color: var(--lav); }
+
+.help { margin-top: 8px; font-size: 11px; color: var(--muted); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid hr { margin: 4px 0 24px; border: 0; border-top: 1px solid var(--border); }
+
+/* ---------- Payment method ---------- */
+.methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.method {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 46px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.method input { position: absolute; opacity: 0; pointer-events: none; }
+
+.pay-dot {
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--faint);
+    border-radius: 50%;
+}
+
+.method:has(input:checked) {
+    background: var(--lav-soft);
+    border-color: var(--lav);
+    color: var(--lav-soft-text);
+    font-weight: 800;
+}
+
+.method:has(input:checked) .pay-dot {
+    border-color: var(--lav-soft-text);
+    background: radial-gradient(circle, var(--lav-soft-text) 40%, transparent 45%);
+}
+
+.method:has(input:focus-visible) { outline: 2px solid var(--lav-deep); outline-offset: 1px; }
+
+/* ---------- Summary card ---------- */
+.summary .panel-sub { margin-bottom: 24px; }
+
+.sale-item { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+
+.tile {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: var(--lav-soft);
+    color: var(--lav-soft-text);
+    font-size: 22px;
+}
+
+.sale-item strong, .book-line strong { display: block; font-size: 12px; font-weight: 800; }
+.sale-item small, .book-line small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+.lines { padding: 16px 0; border-top: 1px solid var(--border); }
+.lines div { display: flex; justify-content: space-between; padding: 8px 0; font-size: 12px; }
+.lines dt { color: var(--muted); }
+.lines dd { font-weight: 800; }
+.summary .lines:last-of-type { margin-bottom: 8px; }
+
+.total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0;
+    border-top: 1px solid var(--border);
+}
+
+.total span { font-size: 12px; color: var(--muted); }
+.total strong { font-size: 24px; font-weight: 700; color: var(--lav-text); }
+
+.btn-lg { height: 46px; border-radius: 8px; font-size: 13px; }
+.btn-lg .bx { font-size: 18px; }
+
+/* Paste at the end of Styles/staff/rent.css */
+
+.rt-alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+.rt-alert.success { background: #EDE5FB; color: #5B3FA0; }
+.rt-alert.error   { background: #F9E1E6; color: #A33349; }
+
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.fine { margin-top: 16px; text-align: center; font-size: 11px; color: var(--muted); }
+
+.notice {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--lav-soft);
+    color: var(--lav-soft-text);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.notice .bx { margin-top: 1px; font-size: 14px; }
+
+@media (max-width: 1000px) { .form-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px)  { .row, .methods { grid-template-columns: 1fr; } }

@@ -1,0 +1,124 @@
+/* return.css - only what is unique to the Book returns page
+   (uses dashboard.css + dashboard-additions.css) */
+
+.returns .panel-title { font-size: 15px; }
+.returns .panel-sub { margin-top: 6px; font-size: 11px; }
+
+/* ---------- Summary cards ---------- */
+.ret-stat { display: flex; gap: 14px; padding: 18px 20px; }
+.ret-stat .bx { margin-top: 2px; font-size: 20px; color: var(--lav-text); }
+.ret-label { display: block; font-size: 11px; color: var(--muted); }
+.ret-value { display: block; margin-top: 8px; font-size: 24px; font-weight: 700; }
+
+/* ---------- Filter tabs + search ---------- */
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.tab {
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.tab:hover { border-color: var(--lav); }
+.tab[aria-pressed="true"] { background: var(--lav); border-color: var(--lav); }
+
+.toolbar .search-box { max-width: 320px; }
+
+/* ---------- Table ---------- */
+.rented { padding: 0; overflow: hidden; }
+.rented .tableHead { align-items: flex-start; }
+
+.ret-table { min-width: 860px; }
+.ret-table th { font-size: 10px; text-transform: uppercase; }
+.ret-table td { font-size: 12px; color: var(--muted); }
+
+.ret-table tr.late td { background: #FCEEF0; }
+
+.ret-name { display: block; font-weight: 800; color: var(--text); }
+.ret-ref { display: block; margin-top: 3px; font-size: 10px; color: var(--faint); }
+.ret-book { display: block; font-weight: 800; color: var(--text); }
+
+.ret-table .badge { margin-top: 6px; font-size: 10px; }
+
+.late-text { font-weight: 800; color: var(--danger); }
+
+.btn-sm { padding: 8px 14px; font-size: 11px; border-radius: 8px; white-space: nowrap; }
+
+/* ---------- Tips panel ---------- */
+.tips { padding: 24px 28px; }
+.tips h2 { font-size: 15px; font-weight: 800; }
+
+.tip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
+.tip { display: flex; gap: 12px; }
+.tip .bx { margin-top: 1px; font-size: 18px; color: var(--lav-text); }
+.tip strong { display: block; margin-bottom: 6px; font-size: 12px; }
+.tip p { font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+/* Paste at the end of Styles/staff/return.css */
+
+.ret-alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+.ret-alert.success { background: #EDE5FB; color: #5B3FA0; }
+.ret-alert.error   { background: #F9E1E6; color: #A33349; }
+
+.ret-form { margin: 0; }
+.ret-empty { padding: 36px 20px; text-align: center; color: #6B6275; }
+
+/* search box in the toolbar */
+.toolbar .search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 300px;
+    height: 42px;
+    padding: 0 14px;
+    background: #FFFCF7;
+    border: 1px solid #E6DCEF;
+    border-radius: 10px;
+    transition: border-color .15s;
+}
+.toolbar .search-box i { flex: none; font-size: 18px; color: #6B6275; }
+.toolbar .search-box input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    color: #1B1528;
+}
+.toolbar .search-box input::placeholder { color: #6B6275; }
+.toolbar .search-box:focus-within { border-color: #B79CED; }
+
+/* table footer ("Showing X of Y") */
+.rented .panel-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 16px 22px;
+    border-top: 1px solid #E6DCEF;
+    font-size: 11px;
+    color: #6B6275;
+}
+.rented .panel-foot p { margin: 0; font-size: inherit; color: inherit; }
+
+/* the toolbar is now a form */
+form.toolbar { margin: 0; }
+
+@media (max-width: 1000px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 800px) {
+    .tip-grid { grid-template-columns: minmax(0, 1fr); }
+}

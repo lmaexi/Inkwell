@@ -1,0 +1,164 @@
+/* activity.css - only what is unique to the Activity log page
+   (uses .panel, .btn, .card-head, .panel-foot, .pager ... from dashboard.css / dashboard-additions.css) */
+
+[hidden] { display: none !important; }
+
+.log .panel-title { font-size: 15px; }
+.log .panel-sub { margin-top: 6px; font-size: 11px; }
+
+/* ---------- Summary cards ---------- */
+.log-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.log-kpi { padding: 16px 20px; }
+
+.log-kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+.log-kpi-top i { font-size: 16px; color: var(--lav-text); }
+
+.log-kpi-value { margin-top: 10px; font-size: 26px; font-weight: 700; }
+.log-kpi-value small { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+
+/* ---------- Events panel ---------- */
+.log-events { overflow: hidden; }
+.log-head { padding: 22px 24px 16px; }
+
+.log-filters { display: flex; flex-direction: column; gap: 12px; padding: 0 24px 20px; }
+.log-row-1 { display: flex; gap: 12px; flex-wrap: wrap; }
+.log-row-2 { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+.log-search,
+.log-date {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 42px;
+    padding: 0 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.log-search { flex: 1; min-width: 240px; }
+.log-search:focus-within, .log-date:focus-within { border-color: var(--lav); }
+.log-search i, .log-date i { font-size: 17px; color: var(--muted); }
+
+.log-search input,
+.log-date input {
+    border: 0;
+    outline: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--text);
+}
+
+.log-search input { flex: 1; min-width: 0; }
+
+.log-filters select {
+    height: 40px;
+    min-width: 150px;
+    padding: 0 34px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--card);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B6275' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    appearance: none;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--text);
+}
+
+.log-filters select:focus { outline: 0; border-color: var(--lav); }
+
+.log-reset { margin-left: auto; border: 0; background: none; font-family: inherit; font-size: 12px; cursor: pointer; }
+
+/* ---------- Table ---------- */
+.log-table { min-width: 820px; }
+.log-table th { font-size: 10px; text-transform: uppercase; }
+.log-table td { font-size: 12px; color: var(--muted); vertical-align: middle; }
+
+.log-item { cursor: pointer; }
+.log-item:hover td { background: #FBF7FE; }
+.log-item.selected td { background: var(--lav-soft); }
+.log-item.selected td:first-child { box-shadow: inset 3px 0 0 var(--lav-deep); }
+.log-item:focus-visible { outline: 2px solid var(--lav-deep); outline-offset: -2px; }
+
+.log-main { display: block; font-weight: 800; color: var(--text); }
+.log-sub { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+
+.log-go { width: 40px; text-align: right; font-size: 18px; color: var(--muted); }
+
+.log-none td { padding: 28px 24px; text-align: center; color: var(--muted); }
+
+/* ---------- Table footer + pager (kept here so the page works on its own) ---------- */
+.log-events .panel-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 18px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.log-events .pager { display: flex; align-items: center; gap: 6px; }
+
+.log-events .pager button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.log-events .pager .current { background: var(--lav-soft); color: var(--lav-soft-text); font-weight: 800; }
+.log-events .pager button:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Result pills ---------- */
+.log-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.log-pill.success { background: var(--lav-soft); color: var(--lav-soft-text); }
+.log-pill.blocked { background: #FDF0D8; color: #8A5A00; }
+.log-pill.failed  { background: var(--danger-soft); color: var(--danger); }
+
+/* ---------- Event details ---------- */
+.log-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+
+.log-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 22px;
+}
+
+.log-detail-grid dt { font-size: 10px; color: var(--muted); }
+.log-detail-grid dd { margin-top: 6px; font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
+
+/* ---------- Note ---------- */
+.log-note { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.log-note i { font-size: 15px; color: var(--lav-text); }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 1100px) {
+    .log-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .log-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+    .log-kpis, .log-detail-grid { grid-template-columns: minmax(0, 1fr); }
+    .log-reset { margin-left: 0; }
+}

@@ -1,0 +1,166 @@
+/* ---------- Colors (para gumana kahit anong page) ---------- */
+:root {
+    --bg: #f6f1e7;
+    --card: #fffcf7;
+    --border: #E6DCEF;
+    --text: #1B1528;
+    --muted: #6B6275;
+
+    --sidebar: #15101F;
+    --sidebar-text: #C9BFDD;
+    --sidebar-hover: #251C36;
+    --sidebar-card: #1E1730;
+    --sidebar-border: #2F2542;
+
+    --lav: #B79CED;
+    --lav-soft: #EDE5FB;
+    --lav-soft-text: #5B3FA0;
+
+    --faint: #A69DB3;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* ---------- Layout ---------- */
+.layout { display: flex; min-height: 100vh; }
+
+.main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    width: 220px;
+    flex: none;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--sidebar);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px 22px;
+    color: #F5F2FA;
+    font-size: 20px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.nav-label {
+    margin: 16px 12px 4px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8E84A8;
+}
+
+.brand + .nav-label { margin-top: 4px; }   /* first label sits closer to the logo */
+
+.nav-count { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--sidebar-text); }
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    color: var(--sidebar-text);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+
+.nav-link i { font-size: 18px; width: 18px; flex: none; }
+.nav-link:hover { background: var(--sidebar-hover); color: #F5F2FA; }
+.nav-link.active { background: var(--lav); color: var(--text); }
+
+.nav-spacer { flex: 1; min-height: 20px; }
+
+.shopBranch {
+    margin: auto 0 8px;
+    padding: 10px 12px;
+    background: var(--sidebar-card);
+    border: 1px solid var(--sidebar-border);
+    border-radius: 12px;
+}
+
+.shopBranch strong { display: block; font-size: 11px; color: #F5F2FA; }
+.shopBranch span { display: block; margin-top: 4px; font-size: 10px; color: #B8AFCB; }
+
+.dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--lav);
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+    height: 64px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+}
+
+.crumbs { font-size: 15px; color: var(--muted); }
+.crumbs strong { font-weight: 800; color: var(--text); }
+
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.topbar .date { padding: 0; background: none; font-size: 12px; font-weight: 400; color: var(--muted); }
+
+.user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 16px;
+    border-left: 1px solid var(--border);
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--lav-soft);
+    color: var(--lav-soft-text);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.user-info { display: flex; flex-direction: column; line-height: 1.3; }
+.user-info strong { font-size: 13px; }
+.user-info small { font-size: 11px; color: var(--muted); }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 900px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; }
+    .topbar { padding: 0 16px; }
+}

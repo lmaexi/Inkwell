@@ -1,0 +1,81 @@
+/* my-rentals.css - only what is unique to the My Rentals page */
+
+/* ---------- Two summary cards ---------- */
+.summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+.sum-head { display: flex; justify-content: space-between; align-items: center; }
+.sum-head h2 { font-size: 20px; font-weight: 700; }
+.sum-head .bx { font-size: 20px; color: var(--lav-text); }
+
+.progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 16px 0 14px; }
+.progress span { height: 4px; border-radius: 999px; background: #EFEAF5; }
+.progress span.on { background: var(--lav-deep); }
+
+.sum-note { margin-top: 12px; font-size: 11px; color: var(--muted); }
+.summary .chip { margin-top: 12px; }
+
+/* ---------- Reading pile table ---------- */
+.book-cell { display: flex; align-items: center; gap: 14px; }
+
+.cover {
+    flex: none;
+    width: 28px;
+    height: 40px;
+    border-radius: 3px;
+    background: var(--lav);
+    box-shadow: 0 1px 3px rgba(27, 21, 40, 0.2);
+}
+
+.cover.dark { background: #2A2145; }
+.cover.soft { background: #DCCFF7; }
+
+.book-cell strong { display: block; font-size: 12px; font-weight: 800; }
+.book-cell small { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+
+.rentals td { color: var(--muted); }
+.rentals td:first-child { color: var(--text); }
+
+.due strong { display: block; color: var(--text); font-weight: 800; }
+.due small { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+.due small.today-warn { color: var(--warn); }
+
+/* ---------- Notices ---------- */
+.notice {
+    display: flex;
+    gap: 14px;
+    padding: 18px 22px;
+    border-radius: 12px;
+    background: var(--lav-soft);
+    color: var(--lav-soft-text);
+}
+
+.notice .bx { margin-top: 1px; font-size: 20px; }
+.notice strong { display: block; margin-bottom: 4px; font-size: 12px; color: var(--text); }
+.notice p { font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+.notice.danger { background: var(--danger-soft); }
+.notice.danger .bx { color: var(--danger); }
+.due small.late { color: var(--danger); font-weight: 800; }
+.empty-row td { padding: 32px; text-align: center; color: var(--muted); }
+.empty-row a { color: var(--lav-text); font-weight: 800; }
+
+/* the "alternate state" example row (design annotation - safe to delete) */
+.example {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 22px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.example strong { display: block; margin-bottom: 4px; font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.example p { font-size: 11px; color: var(--muted); }
+.example-right { display: flex; align-items: center; gap: 16px; }
+.example-fee { font-size: 11px; font-weight: 800; color: var(--danger); }
+
+@media (max-width: 700px) {
+    .summary { grid-template-columns: minmax(0, 1fr); }
+}

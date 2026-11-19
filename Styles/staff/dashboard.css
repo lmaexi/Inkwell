@@ -1,0 +1,250 @@
+@import url('https://fonts.googleapis.com/css2?family=Redaction:ital,wght@0,400;0,700;1,400&display=swap');
+
+:root{
+    --bg: #f6f1e7;
+    --card: #fffcf7;
+    --border: #E6DCEF;
+    --text: #1B1528;
+    --muted: #6B6275;
+ 
+    --sidebar: #15101F;
+    --sidebar-text: #C9BFDD;
+    --sidebar-hover: #251C36;
+    --sidebar-card: #1E1730;
+    --sidebar-border: #2F2542;
+ 
+    --lav: #B79CED;  
+    --lav-hover: #CBB6F5;
+    --lav-deep: #8B6FD1; 
+    --lav-text: #6A4BB3;
+    --lav-soft: #EDE5FB;
+    --lav-soft-text: #5B3FA0;
+    --bar: #DCCFF7;
+ 
+    --danger: #A33349;
+    --danger-soft: #F9E1E6;
+
+    --faint: #A69DB3;
+}
+ 
+h1, h2, p { margin: 0; }
+
+:focus-visible {
+    outline: 2px solid var(--lav-deep);
+    outline-offset: 2px;
+}
+
+.content {
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--lav);
+}
+
+/* ---------- Page heading ---------- */
+.card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+ 
+.card-head h1 { font-size: 28px; font-weight: 700; }
+.sub { margin-top: 4px; font-size: 13px; color: var(--muted); }
+
+/* ---------- Cards ---------- */
+.panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+ 
+.pad { padding: 22px; }
+.panel-title { font-weight: 800; }
+.panel-sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
+ 
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+ 
+.stat { padding: 16px 18px; }
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.stat-top .icon { color: var(--lav-text); }
+.stat-value { margin-top: 8px; font-size: 32px; font-weight: 700; }
+.stat-value small { font-size: 12px; font-weight: 600; color: var(--muted); }
+ 
+.stat.alert .stat-top .icon,
+.stat.alert .stat-value,
+.stat.alert .stat-value small { color: var(--danger); }
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+}
+
+.incomeHead { display: flex; justify-content: space-between; align-items: flex-start; }
+ 
+.date {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #EFEAF5;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.incomeTotal { margin: 18px 0 6px; font-size: 28px; font-weight: 700; }
+.incomeTotal small { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+.bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    height: 190px;
+    padding-top: 10px;
+}
+ 
+.bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+}
+ 
+.bar { width: 100%; border-radius: 8px 8px 0 0; background: var(--bar); }
+.bar-col.today { color: var(--lav-text); font-weight: 800; }
+.bar-col.today .bar { background: var(--lav-deep); }
+
+/* ---------- Today's register ---------- */
+.line {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 13px;
+}
+ 
+.line span { color: var(--muted); }
+.btn-row { display: flex; gap: 10px; margin: 16px 0 12px; }
+.note { font-size: 12px; color: var(--muted); }
+
+/* ---------- Buttons ---------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 18px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+ 
+.btn-primary { border: 0; background: var(--lav); color: var(--text); }
+.btn-primary:hover { background: var(--lav-hover); }
+.btn-outline { border: 1px solid var(--border); background: var(--card); color: var(--text); }
+.btn-outline:hover { background: #F3EDF8; }
+.btn-full { flex: 1; width: 100%; }
+ 
+/* ---------- Table ---------- */
+.tableHead {
+    display: flex;
+    justify-content: space-between;
+    padding: 22px 22px 16px;
+}
+ 
+.link { font-size: 13px; font-weight: 800; color: var(--lav-text); text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+ 
+th {
+    padding: 10px 20px;
+    background: #F3EDF8;
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+}
+ 
+td { padding: 14px 20px; border-top: 1px solid var(--border); font-size: 13px; }
+ 
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--lav-soft);
+    color: var(--lav-soft-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
+/* ---------- On your radar ---------- */
+.item { display: flex; gap: 12px; margin-bottom: 16px; }
+.item strong { display: block; font-size: 13px; }
+.item span { font-size: 12px; color: var(--muted); }
+ 
+.icons {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.icons.danger { background: var(--danger-soft); color: var(--danger); }
+.icons.soft { background: var(--lav-soft); color: var(--lav-soft-text); }
+
+.panel-title { font-size: 15px; }
+.incomeHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.incomeTotal small { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.bar-val { font-size: 10px; color: var(--muted); }
+.bar-col.today .bar-val { color: var(--lav-text); font-weight: 800; }
+.line strong { font-weight: 800; }
+.item .icons i { font-size: 18px; }
+.empty-note { padding: 18px 0; font-size: 12px; color: var(--muted); }
+td.empty-note { padding: 24px 22px; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 900px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: auto; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .content, .topbar { padding-left: 16px; padding-right: 16px; }
+}
+ 
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+}

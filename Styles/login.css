@@ -1,0 +1,131 @@
+@import url('https://fonts.googleapis.com/css2?family=Redaction:ital,wght@0,400;0,700;1,400&display=swap');
+
+:root{
+    --background-color: #f6f1e7;
+    --dark-bgColor: #1b1528;
+    --headings: #f5f2fa;
+    --text-color: #b8afcb;
+    --border-color: #cdbdf0;
+}
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Redaction", serif;
+    color: var(--text-color);
+}
+
+input, button{
+    font-family: inherit;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: var(--background-color);
+}
+
+.card {
+    width: 420px;
+    padding: 40px 34px;
+    border-radius: 20px;
+    background: var(--dark-bgColor);
+    box-shadow:0 0 0 8px rgba(183, 156, 237, 0.16), 0 24px 60px rgba(90, 68, 120, 0.25);
+}
+
+.card h1{
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 800;
+    text-align: center;
+    color: var(--headings);
+}
+
+.card .desc {
+    margin: 0 0 28px;       /* space before the Username box */
+    text-align: center;
+    font-size: 14px;
+    color: #B8AFCB;
+}
+
+.card .inputBox{
+    position: relative;
+    width: 100%;
+    height: 50px;
+    margin: 0 0 22px;
+}
+
+.inputBox input {
+    width: 100%;
+    height: 100%;
+    background: #0E0B14;
+    border: 1px solid #2F2542;
+    outline: none;
+    border-radius: 14px;
+    padding: 0px 20px 0px 48px;
+    color: #F5F2FA;
+    font-size: 18px;
+}
+
+.inputBox input::placeholder{
+    color: #9A90AE;
+}
+.inputBox input:focus{
+    border-color: #B79CED;
+}
+
+.inputBox i{
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    color: var(--text-color);
+}
+
+.card button{
+    width: 100%;
+    height: 50px;
+    border: 0;
+    border-radius: 14px;
+    background: #B79CED;
+    color: #1B1528;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.card button:hover{
+    background: #CBB6F5;
+}
+
+.card p{
+    margin: 22px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: #B8AFCB;
+}
+
+.card p a {
+    color: #D4C4F7;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.card p a:hover {
+    text-decoration: underline;
+}
+
+.form-error, .form-success {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    text-align: left;
+}
+.form-error   { background: rgba(255,159,176,.12); border: 1px solid #FF9FB0; color: #FF9FB0; }
+.form-success { background: rgba(183,156,237,.15); border: 1px solid #B79CED; color: #D4C4F7; }
+.form-error p { margin: 0; color: inherit; }

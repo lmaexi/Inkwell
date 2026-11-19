@@ -1,0 +1,237 @@
+:root {
+    --page: #F6F1E7;
+    --card: #1B1528;
+    --card-border: #CDBDF0;
+    --field: #0E0B14;
+    --field-border: #2F2542;
+    --text: #F5F2FA;
+    --muted: #B8AFCB;
+    --placeholder: #9A90AE;
+    --lav: #B79CED;
+    --lav-hover: #CBB6F5;
+    --lav-link: #D4C4F7;
+    --required: #FF9FB0;
+}
+ 
+* { box-sizing: border-box; }
+
+body {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+}
+ 
+/* ---------- Page ---------- */
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    margin: 20px 0 0 24px;
+    color: #6B6275;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+ 
+.back-btn:hover { color: #1B1528; }
+ 
+.page {
+    display: flex;
+    justify-content: center;
+    padding: 16px 16px 48px;
+}
+ 
+.card {
+    width: 100%;
+    max-width: 520px;
+    padding: 36px;
+    background: var(--card);
+    border: 2px solid var(--card-border);
+    border-radius: 24px;
+    box-shadow:
+        0 0 0 8px rgba(183, 156, 237, 0.16),
+        0 24px 60px rgba(90, 68, 120, 0.25);
+}
+
+.card .desc{
+    margin-bottom: 8px;
+}
+
+.desc + p {
+    margin-bottom: 22px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+}
+ 
+/* ---------- Heading ---------- */
+ 
+h1 { font-size: 28px; font-weight: 800; }
+.subtitle { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.legend { margin: 14px 0 22px; font-size: 13px; color: var(--muted); }
+ 
+/* ---------- Form ---------- */
+.row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+ 
+.field { margin-bottom: 18px; }
+ 
+label, .label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+ 
+.req { margin-left: 3px; color: var(--required); }
+.optional { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+ 
+input[type="text"],
+input[type="password"],
+select {
+    width: 100%;
+    padding: 13px 14px;
+    background: var(--field);
+    border: 1px solid var(--field-border);
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+ 
+input::placeholder { color: var(--placeholder); }
+input:focus, select:focus { border-color: var(--lav); outline: 2px solid var(--lav); outline-offset: 1px; }
+ 
+/* select: custom arrow, grey text until something is chosen */
+select {
+    appearance: none;
+    padding-right: 42px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23B79CED' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+}
+ 
+select:invalid { color: var(--placeholder); }
+option { background: var(--card); color: var(--text); }
+ 
+/* ---------- ID upload ---------- */
+.upload {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 16px;
+    border: 1.5px dashed #4A3D66;
+    border-radius: 14px;
+    color: var(--lav);
+    cursor: pointer;
+    transition: border-color 0.15s;
+}
+ 
+.upload:hover, .upload:focus-within { border-color: var(--lav); }
+.upload-text { flex: 1; min-width: 0; color: var(--text); font-size: 14px; font-weight: 700; }
+.upload-text small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+ 
+.upload-btn {
+    padding: 9px 14px;
+    border: 1px solid var(--field-border);
+    border-radius: 10px;
+    background: var(--field);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+}
+ 
+/* the real file input stays in the page (so it can be required) but is hidden */
+.upload input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+ 
+/* ---------- Password ---------- */
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 48px; }
+ 
+.toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    padding: 4px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+ 
+.toggle:hover { color: var(--lav); }
+.hint { margin-top: 8px; font-size: 12px; color: var(--muted); }
+ 
+.privacy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.form-error {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 159, 176, 0.12);
+    border: 1px solid #FF9FB0;
+    color: #FF9FB0;
+    font-size: 13px;
+    text-align: left;
+}
+.form-error p { margin: 2px 0; color: inherit; }
+ 
+/* ---------- Submit ---------- */
+.btn {
+    width: 100%;
+    padding: 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--lav);
+    color: var(--card);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+ 
+.btn:hover { background: var(--lav-hover); }
+ 
+.foot {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--field-border);
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+}
+ 
+.foot a { color: var(--lav-link); font-weight: 800; text-decoration: none; }
+.foot a:hover { text-decoration: underline; }
+ 
+/* ---------- Small screens ---------- */
+@media (max-width: 560px) {
+    .card { padding: 26px 20px; }
+    .row { grid-template-columns: 1fr; gap: 0; }
+    .upload { flex-wrap: wrap; }
+}
+ 
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+}

@@ -1,0 +1,92 @@
+/* my-history.css - only what is unique to the My History page */
+
+/* ---------- Summary cards ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+.stat { display: flex; gap: 14px; padding: 20px 22px; }
+.stat .bx { margin-top: 2px; font-size: 20px; color: var(--lav-text); }
+.stat-label { display: block; font-size: 10px; color: var(--muted); }
+.stat-value { display: block; margin: 6px 0 4px; font-size: 22px; font-weight: 700; }
+.stat small { font-size: 10px; color: var(--muted); }
+
+/* ---------- Date filter ---------- */
+.date-select {
+    height: 38px;
+    padding: 0 36px 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--card);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B6275' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    appearance: none;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.date-select:hover, .date-select:focus { border-color: var(--lav); }
+
+/* ---------- Table ---------- */
+.sort-note { font-size: 11px; color: var(--muted); }
+
+.history td { color: var(--muted); }
+.history td:nth-child(4) { color: var(--text); font-weight: 800; }
+
+.tx-date { display: block; font-weight: 800; color: var(--text); }
+.tx-ref { display: block; margin-top: 3px; font-size: 10px; color: var(--faint); }
+
+.tx-title { display: block; font-weight: 800; color: var(--text); }
+.tx-meta { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+
+/* Paste at the end of Styles/user/myhistory.css */
+
+.hist-empty { padding: 36px 20px; text-align: center; color: #6B6275; }
+
+/* the toolbar is now a form */
+form.toolbar { margin: 0; }
+
+/* Filter tabs + toolbar for My History and My Reservations.
+   Paste at the END of myhistory.css and myreservation.css (or link this file after them). */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 20px;
+}
+
+.toolbar .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+
+.toolbar .tab {
+    appearance: none;
+    padding: 9px 18px;
+    border: 1px solid #E6DCEF;
+    border-radius: 999px;
+    background: #FFFCF7;
+    color: #6B6275;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+}
+.toolbar .tab:hover { border-color: #B79CED; color: #1B1528; }
+.toolbar .tab[aria-pressed="true"] { background: #B79CED; border-color: #B79CED; color: #1B1528; }
+.toolbar .tab:focus-visible { outline: 2px solid #8B6FD1; outline-offset: 2px; }
+
+.toolbar .date-select { margin: 0; height: 40px; }
+
+.table-foot strong { color: var(--text); font-weight: 800; }
+
+/* ---------- Footnote ---------- */
+.footnote { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.footnote .bx { font-size: 16px; }
+
+@media (max-width: 800px) {
+    .stats { grid-template-columns: minmax(0, 1fr); }
+}
