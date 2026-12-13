@@ -6,7 +6,7 @@ require '../database/connection.php';
 $me = $_SESSION['user'] ?? null;
 $db = null;
 if ($me) {
-    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE user_id = ?");
     $s->execute([$me['id']]);
     $db = $s->fetch();
 }
@@ -16,7 +16,12 @@ if (!$me || !$db || $db['role'] !== 'admin' || $db['status'] !== 'active'
     exit('Not allowed.');
 }
 
-$s = $pdo->prepare("SELECT id_file FROM customers WHERE id = ?");
+$s = $pdo->prepare(
+    "SELECT cv.id_file
+     FROM customer_verifications cv
+     JOIN users u ON u.user_id = cv.customer_id
+     WHERE cv.verification_id = ? AND u.role = 'customer'"
+);
 $s->execute([(int)($_GET['id'] ?? 0)]);
 $row = $s->fetch();
 

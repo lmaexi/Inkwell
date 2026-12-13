@@ -10,7 +10,11 @@ $featured = [];
 try {
     require __DIR__ . '/database/connection.php';
     $featured = $pdo->query(
-        "SELECT title, author, genre, type, price, rental_per_day FROM books WHERE stock > 0 ORDER BY id DESC LIMIT 4"
+        "SELECT b.title, a.name AS author, g.name AS genre, b.type, b.price, b.rental_per_day
+         FROM books b
+         LEFT JOIN authors a ON a.author_id = b.author_id
+         LEFT JOIN genres g ON g.genre_id = b.genre_id
+         WHERE b.stock > 0 ORDER BY b.book_id DESC LIMIT 4"
     )->fetchAll();
 } catch (Throwable $e) {
     $featured = [];

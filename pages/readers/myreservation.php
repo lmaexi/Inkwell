@@ -17,12 +17,7 @@ unset($_SESSION['flash']);
 
 function e($v) { return htmlspecialchars((string)$v, ENT_QUOTES); }
 
-// this reader's customer record (reservations.customer_id points to customers.id)
-$c = $pdo->prepare("SELECT id FROM customers WHERE user_id = ?");
-$c->execute([$uid]);
-$cid = (int)$c->fetchColumn();
-
-$filters = ['all', 'pending', 'fulfilled', 'cancelled'];
+$filters = ['all', 'pending', 'ready', 'fulfilled', 'cancelled', 'expired'];
 $filter  = $_GET['status'] ?? 'all';
 if (!in_array($filter, $filters, true)) $filter = 'all';
 
@@ -35,9 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
 
     $stmt = $pdo->prepare(
         "UPDATE reservations SET status = 'cancelled', closed_at = NOW()
-         WHERE id = ? AND customer_id = ? AND status = 'pending'"
+         WHERE reservation_id = ? AND user_id = ? AND status = 'pending'"
     );
-    $stmt->execute([(int)($_POST['id'] ?? 0), $cid]);
+    $stmt->execute([(int)($_POST['id'] ?? 0), $uid]);
 
     $_SESSION['flash'] = $stmt->rowCount()
         ? ['success', 'Reservation cancelled.']
@@ -48,25 +43,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
 }
 
 // ---------- Counts for the tabs ----------
-$counts = ['pending' => 0, 'fulfilled' => 0, 'cancelled' => 0];
-$q = $pdo->prepare("SELECT status, COUNT(*) FROM reservations WHERE customer_id = ? GROUP BY status");
-$q->execute([$cid]);
+$counts = ['pending' => 0, 'ready' => 0, 'fulfilled' => 0, 'cancelled' => 0, 'expired' => 0];
+$q = $pdo->prepare("SELECT status, COUNT(*) FROM reservations WHERE user_id = ? GROUP BY status");
+$q->execute([$uid]);
 foreach ($q->fetchAll(PDO::FETCH_KEY_PAIR) as $st => $n) {
     $counts[$st] = (int)$n;
 }
 $total = array_sum($counts);
 
 // ---------- The list ----------
-$sql = "SELECT r.*, b.title, b.author, b.stock
+$sql = "SELECT r.*, r.reservation_id AS id, b.title, a.name AS author, b.stock
         FROM reservations r
-        JOIN books b ON b.id = r.book_id
-        WHERE r.customer_id = ?";
-$params = [$cid];
+        JOIN books b ON b.book_id = r.book_id
+        LEFT JOIN authors a ON a.author_id = b.author_id
+        WHERE r.user_id = ?";
+$params = [$uid];
 if ($filter !== 'all') {
     $sql .= " AND r.status = ?";
     $params[] = $filter;
 }
-$sql .= " ORDER BY r.created_at DESC, r.id DESC";
+$sql .= " ORDER BY r.created_at DESC, r.reservation_id DESC";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -75,8 +71,10 @@ $rows = $stmt->fetchAll();
 $tabs = [
     'all'       => ['All reservations', $total],
     'pending'   => ['Pending',          $counts['pending']],
+    'ready'     => ['Ready',            $counts['ready']],
     'fulfilled' => ['Fulfilled',        $counts['fulfilled']],
     'cancelled' => ['Cancelled',        $counts['cancelled']],
+    'expired'   => ['Expired',          $counts['expired']],
 ];
 ?>
 <!DOCTYPE html>
@@ -161,6 +159,12 @@ $tabs = [
                                     <?php elseif ($r['status'] === 'fulfilled') : ?>
                                         <span class="chip">Fulfilled</span>
                                         <span class="status-note"><?= $closed ? 'Collected ' . $closed : 'Collected' ?></span>
+                                    <?php elseif ($r['status'] === 'ready') : ?>
+                                        <span class="chip">Ready</span>
+                                        <span class="status-note"><?= $r['expires_at'] ? 'Hold expires ' . date('d M Y', strtotime($r['expires_at'])) : 'Ready for collection' ?></span>
+                                    <?php elseif ($r['status'] === 'expired') : ?>
+                                        <span class="chip neutral">Expired</span>
+                                        <span class="status-note">The hold period ended</span>
                                     <?php else : ?>
                                         <span class="chip neutral">Cancelled</span>
                                         <span class="status-note"><?= $closed ? 'Cancelled ' . $closed : 'Cancelled' ?></span>

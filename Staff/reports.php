@@ -1,34 +1,15 @@
 <?php
-session_start();
-require '../database/connection.php';   // gives $pdo
-date_default_timezone_set('Asia/Manila');
+require __DIR__ . '/../includes/bootstrap.php';
 
 if (!function_exists('e')) {
     function e($v) { return htmlspecialchars((string)$v, ENT_QUOTES); }
 }
 
-// Shop settings (late fee per day, grace days). Falls back to defaults if the helper isn't there.
-$settingsFile = __DIR__ . '/../includes/settings.php';
-if (is_file($settingsFile)) require_once $settingsFile;
-if (!function_exists('setting')) {
-    function setting($pdo, $key, $default = null) { return $default; }
-}
-
 // ---------- Admin and staff only ----------
-$me = $_SESSION['user'] ?? null;
-$user = null;
-if ($me) {
-    $s = $pdo->prepare("SELECT role, status FROM users WHERE id = ?");
-    $s->execute([(int)$me['id']]);
-    $user = $s->fetch();
-}
-if (!$user || $user['status'] !== 'active' || !in_array($user['role'], ['admin', 'staff'], true)) {
-    header('Location: ../pages/login.php');   // adjust to your login page
-    exit;
-}
-$isAdmin = $user['role'] === 'admin';
+$user = require_role($pdo, STAFF_ROLES);
+$isAdmin = in_array($user['role'], ADMIN_ROLES, true);
 
-// ---------- Helpers (a missing table or column never crashes the page) ----------
+// ---------- Helpers ----------
 function rows(PDO $pdo, string $sql, array $params = []): array {
     try {
         $s = $pdo->prepare($sql);
@@ -60,27 +41,12 @@ function pickColumn(PDO $pdo, string $table, array $candidates): ?string {
 function peso($n, int $dec = 0): string { return '₱' . number_format((float)$n, $dec); }
 function plural(int $n, string $word): string { return $n . ' ' . $word . ($n === 1 ? '' : 's'); }
 
-// After the 3NF change, totals / due dates / rental fees come from the views v_sales and v_rentals.
-// Before the change (or if a view is missing) the plain tables are used, so the page works either way.
-function source(PDO $pdo, string $preferred, string $fallback): string {
-    try { $pdo->query("SELECT 1 FROM `$preferred` LIMIT 1"); return $preferred; }
-    catch (PDOException $ex) { return $fallback; }
-}
-$RENTALS = source($pdo, 'v_rentals', 'rentals');
-$SALES   = source($pdo, 'v_sales', 'sales');
+$RENTALS = 'rentals';
 
 $today     = date('Y-m-d');
 $feePerDay = (float)setting($pdo, 'late_fee', '5.00');
 $grace     = (int)setting($pdo, 'grace_days', '0');
 
-// ---------- Sales table: find the columns (add your names to a list if not found) ----------
-$saleAmount = pickColumn($pdo, $SALES, ['total_amount', 'total', 'amount', 'total_price', 'grand_total']);
-$saleDate   = pickColumn($pdo, $SALES, ['sold_at', 'sale_date', 'date_sold', 'created_at', 'date']);
-$saleBook   = pickColumn($pdo, $SALES, ['book_id']);
-$saleQty    = pickColumn($pdo, $SALES, ['quantity', 'qty', 'copies']);
-$salesOk    = $saleAmount && $saleDate;
-
-$authorCol  = pickColumn($pdo, 'books', ['author', 'author_name']);
 $stockCol   = pickColumn($pdo, 'books', ['stock', 'copies_available', 'copies', 'quantity']);
 
 // ---------- Report period: this month and the 5 months before it ----------
@@ -101,18 +67,19 @@ $periodLabel = $firstM['year'] === $lastM['year']
 // ---------- Income per month ----------
 // Sales: on the sale date.  Rentals: rental fee on the day borrowed.
 // Penalties: late fee on the day the book was returned.  Deposits are NOT income.
-if ($salesOk) {
-    foreach (rows($pdo, "SELECT DATE_FORMAT(`$saleDate`, '%Y-%m') AS ym, SUM(`$saleAmount`) AS t
-                         FROM {$SALES} WHERE DATE(`$saleDate`) >= ? GROUP BY ym", [$start]) as $r) {
-        if (isset($months[$r['ym']])) $months[$r['ym']]['sales'] = (float)$r['t'];
-    }
+foreach (rows($pdo, "SELECT DATE_FORMAT(s.sold_at, '%Y-%m') AS ym,
+                            SUM(si.quantity * si.unit_price) AS t
+                     FROM sales s JOIN sale_items si ON si.sale_id = s.sales_id
+                     WHERE DATE(s.sold_at) >= ? GROUP BY ym", [$start]) as $r) {
+    if (isset($months[$r['ym']])) $months[$r['ym']]['sales'] = (float)$r['t'];
 }
-foreach (rows($pdo, "SELECT DATE_FORMAT(date_borrowed, '%Y-%m') AS ym, SUM(rental_fee) AS t
+foreach (rows($pdo, "SELECT DATE_FORMAT(date_borrowed, '%Y-%m') AS ym, SUM(days * daily_rate) AS t
                      FROM {$RENTALS} WHERE date_borrowed >= ? GROUP BY ym", [$start]) as $r) {
     if (isset($months[$r['ym']])) $months[$r['ym']]['rental'] = (float)$r['t'];
 }
-foreach (rows($pdo, "SELECT DATE_FORMAT(date_returned, '%Y-%m') AS ym, SUM(late_fee) AS t
-                     FROM {$RENTALS} WHERE date_returned >= ? GROUP BY ym", [$start]) as $r) {
+foreach (rows($pdo, "SELECT DATE_FORMAT(p.paid_at, '%Y-%m') AS ym, SUM(p.amount) AS t
+                     FROM payments p
+                     WHERE p.purpose = 'penalty' AND DATE(p.paid_at) >= ? GROUP BY ym", [$start]) as $r) {
     if (isset($months[$r['ym']])) $months[$r['ym']]['penalty'] = (float)$r['t'];
 }
 
@@ -128,14 +95,15 @@ $cur = $months[$curKey];
 $overdue = [];
 $totalPenalty = 0.0;
 foreach (rows($pdo,
-    "SELECT r.id, r.customer_id, r.due_date, DATEDIFF(?, r.due_date) AS past,
+    "SELECT r.rental_id AS id, r.customer_id,
+            DATE_ADD(r.date_borrowed, INTERVAL r.days DAY) AS due_date,
+            DATEDIFF(?, DATE_ADD(r.date_borrowed, INTERVAL r.days DAY)) AS past,
             u.first_name AS fn, u.last_name AS ln, b.title
      FROM {$RENTALS} r
-     JOIN customers c ON c.id = r.customer_id
-     JOIN users u     ON u.id = c.user_id
-     JOIN books b     ON b.id = r.book_id
-     WHERE r.date_returned IS NULL AND r.due_date < ?
-     ORDER BY r.due_date ASC, r.id ASC", [$today, $today]) as $r) {
+     JOIN users u ON u.user_id = r.customer_id
+     JOIN books b ON b.book_id = r.book_id
+     WHERE r.date_returned IS NULL AND DATE_ADD(r.date_borrowed, INTERVAL r.days DAY) < ?
+     ORDER BY due_date ASC, r.rental_id ASC", [$today, $today]) as $r) {
     $past = (int)$r['past'];
     $late = max(0, $past - $grace);
     $fee  = $late * $feePerDay;
@@ -154,24 +122,23 @@ foreach (rows($pdo,
 $overdueAccounts = count(array_unique(array_column($overdue, 'cust')));
 
 // ---------- Most rented / best sellers / low stock ----------
-$authorSel = $authorCol ? "b.`$authorCol`" : "''";
 $mostRented = rows($pdo,
-    "SELECT b.title, $authorSel AS author, COUNT(*) AS n
-     FROM {$RENTALS} r JOIN books b ON b.id = r.book_id
+    "SELECT b.title, a.name AS author, COUNT(*) AS n
+     FROM {$RENTALS} r
+     JOIN books b ON b.book_id = r.book_id
+     LEFT JOIN authors a ON a.author_id = b.author_id
      WHERE r.date_borrowed >= ?
-     GROUP BY r.book_id, b.title, $authorSel
+     GROUP BY r.book_id, b.title, a.name
      ORDER BY n DESC, b.title ASC LIMIT 5", [$start]);
 
-$bestSellers = [];
-if ($salesOk && $saleBook) {
-    $qtyExpr = $saleQty ? "SUM(s.`$saleQty`)" : "COUNT(*)";
-    $bestSellers = rows($pdo,
-        "SELECT b.title, $qtyExpr AS sold, SUM(s.`$saleAmount`) AS rev
-         FROM {$SALES} s JOIN books b ON b.id = s.`$saleBook`
-         WHERE DATE(s.`$saleDate`) >= ?
-         GROUP BY s.`$saleBook`, b.title
-         ORDER BY sold DESC, b.title ASC LIMIT 5", [$start]);
-}
+$bestSellers = rows($pdo,
+    "SELECT b.title, SUM(si.quantity) AS sold, SUM(si.quantity * si.unit_price) AS rev
+     FROM sale_items si
+     JOIN sales s ON s.sales_id = si.sale_id
+     JOIN books b ON b.book_id = si.book_id
+     WHERE DATE(s.sold_at) >= ?
+     GROUP BY si.book_id, b.title
+     ORDER BY sold DESC, b.title ASC LIMIT 5", [$start]);
 
 $lowStock = [];
 $lowCount = 0;
@@ -291,9 +258,6 @@ include '../includes/header.php';
                         <div><span>Paid penalties</span><strong><?= peso($cur['penalty']) ?></strong></div>
                     </div>
 
-                    <?php if (!$salesOk) : ?>
-                        <p class="rep-note">Sales aren't included yet: the "sales" table needs an amount column (like total or amount) and a date column.</p>
-                    <?php endif; ?>
                 </section>
 
                 <section class="panel pad">
@@ -365,7 +329,7 @@ include '../includes/header.php';
                             <thead><tr><th>Book</th><th class="num">Sold</th><th class="num">Sales</th></tr></thead>
                             <tbody>
                             <?php if (!$bestSellers) : ?>
-                                <tr><td colspan="3" class="muted"><?= ($salesOk && $saleBook) ? 'No sales in this period yet.' : 'Needs a book_id column in the sales table.' ?></td></tr>
+                                <tr><td colspan="3" class="muted">No sales in this period yet.</td></tr>
                             <?php endif; ?>
                             <?php foreach ($bestSellers as $r) : ?>
                                 <tr><td><?= e($r['title']) ?></td><td class="num"><?= (int)$r['sold'] ?></td><td class="num"><?= peso($r['rev']) ?></td></tr>

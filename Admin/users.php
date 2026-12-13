@@ -5,7 +5,7 @@ require '../database/connection.php';
 $me = $_SESSION['user'] ?? null;
 $db = null;
 if ($me) {
-    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE user_id = ?");
     $s->execute([$me['id']]);
     $db = $s->fetch();
 }
@@ -26,7 +26,8 @@ unset($_SESSION['flash']);
 
 function e($v) { return htmlspecialchars((string)$v, ENT_QUOTES); }
 function logAction($pdo, $actor, $action, $target, $details = null) {
-    $pdo->prepare("INSERT INTO activity_log (actor_id, action, target_id, details) VALUES (?,?,?,?)")->execute([$actor, $action, $target, $details]);
+    $pdo->prepare("INSERT INTO activity_log (user_id, action, target_type, target_id, details) VALUES (?, ?, 'user', ?, ?)")
+        ->execute([$actor, $action, $target, $details]);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $id = (int)($_POST['id'] ??0);
 
-    $s = $pdo->prepare("SELECT * FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT * FROM users WHERE user_id = ?");
     $s->execute([$id]);
     $t = $s->fetch();
 
@@ -49,25 +50,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'save_role' && in_array($_POST['role'] ?? '', ['staff', 'customer'], true)) {
             $new = $_POST['role'];
-            $pdo->prepare("UPDATE users SET role = ?, session_version = session_version + 1 WHERE id = ?")->execute([$new, $id]);
+            $pdo->prepare("UPDATE users SET role = ?, session_version = session_version + 1 WHERE user_id = ?")->execute([$new, $id]);
             logAction($pdo, $meId, 'role_changed', $id, "$name: {$t['role']} -> $new");
             $_SESSION['flash'] = ['type' => 'success', 'text' => "$name is now" . ($new === 'staff' ? 'Staff' : 'Reader') . '.'];
 
         }elseif ($action === 'suspend' || $action === 'restore') {
             $st = $action === 'suspend' ? 'suspended' : 'active';
-            $pdo->prepare("UPDATE users SET status = ?, session_version = session_version + 1 WHERE id = ?")->execute([$st, $id]);
+            $pdo->prepare("UPDATE users SET status = ?, session_version = session_version + 1 WHERE user_id = ?")->execute([$st, $id]);
             logAction($pdo, $meId, $action, $id, $name);
             $_SESSION['flash'] = ['type' => 'success', 'text' => $action === 'suspend' ? 'Access suspended.' : 'Access restored.'];
 
         }elseif ($action === 'reset_password') {
             $tmp = substr(bin2hex(random_bytes(8)), 0, 10);
-            $pdo->prepare("UPDATE users SET password_hash = ?, must_change_password = 1, session_version = session_version + 1 WHERE id = ?")
+            $pdo->prepare("UPDATE users SET password_hash = ?, must_change_password = 1, session_version = session_version + 1 WHERE user_id = ?")
                 ->execute([password_hash($tmp, PASSWORD_DEFAULT), $id]);
             logAction($pdo, $meId, 'password_reset', $id, $name);
             $_SESSION['flash'] = ['type' => 'success', 'text' => "Temporary password for $name (shown once): $tmp"];
 
         } elseif ($action === 'revoke_sessions') {
-            $pdo->prepare("UPDATE users SET session_version = session_version + 1 WHERE id = ?")->execute([$id]);
+            $pdo->prepare("UPDATE users SET session_version = session_version + 1 WHERE user_id = ?")->execute([$id]);
             logAction($pdo, $meId, 'sessions_revoked', $id, $name);
             $_SESSION['flash'] = ['type' => 'success', 'text' => "$name was signed out of all devices."];
         }
@@ -78,9 +79,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---------- Kunin ang lahat ng account sa database ----------
 $rows = $pdo->query(
-    "SELECT u.*, c.verification
+    "SELECT u.*, u.user_id AS id,
+            CASE
+                WHEN cv.status = 'pending' AND cv.reviewed_at IS NOT NULL AND cv.review_note IS NOT NULL
+                    THEN 'changes_requested'
+                ELSE cv.status
+            END AS verification
      FROM users u
-     LEFT JOIN customers c ON c.user_id = u.id
+     LEFT JOIN customer_verifications cv ON cv.verification_id = (
+        SELECT MAX(cv2.verification_id) FROM customer_verifications cv2 WHERE cv2.customer_id = u.user_id
+     )
      ORDER BY u.first_name, u.last_name"
 )->fetchAll();
 
@@ -230,7 +238,7 @@ include '../includes/header.php';
                                 <td><span class="ua-pill <?= e($u['status']) ?>"><?= ucfirst($u['status']) ?></span></td>
                                 <?php if ($showVerify) : ?>
                                     <?php $v = $u['verification'] ?? 'pending'; ?>
-                                    <td><span class="ua-pill <?= e($v) ?>"><?= ucfirst($v) ?></span></td>
+                                    <td><span class="ua-pill <?= e($v) ?>"><?= ucfirst(str_replace('_', ' ', $v)) ?></span></td>
                                 <?php endif; ?>
                                 <td><?= e($u['lastTx']) ?></td>
                                 <td><button type="button" class="link ua-manage" data-id="<?= (int)$u['id'] ?>">Manage</button></td>
@@ -339,7 +347,10 @@ const $ = id => document.getElementById(id);
 const modal = $('uaModal');
 
 function setPill(el, cls, text) { el.className = 'ua-pill ' + cls; el.textContent = text; }
-function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function cap(s) {
+    s = s.replace(/_/g, ' ');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+}
 
 function fillRoleInfo(roleKey) {
     $('mDesc').textContent = ROLES[roleKey].desc;

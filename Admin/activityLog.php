@@ -7,7 +7,7 @@ date_default_timezone_set('Asia/Manila');
 $me = $_SESSION['user'] ?? null;
 $db = null;
 if ($me) {
-    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE user_id = ?");
     $s->execute([$me['id']]);
     $db = $s->fetch();
 }
@@ -36,6 +36,7 @@ $KNOWN = [
     'login_failed'          => ['Rejected sign-in attempt',    'Security',     'failed'],
     'login_blocked'         => ['Sign-in blocked',             'Security',     'blocked'],
     'verification_approved' => ['Approved reader verification','Verification', 'success'],
+    'verification_changes_requested' => ['Requested verification changes','Verification', 'success'],
     'verification_rejected' => ['Rejected reader verification','Verification', 'success'],
     'settings_changed'      => ['Updated shop settings',       'Settings',     'success'],
 ];
@@ -48,17 +49,17 @@ if ($date > $today) $date = $today;
 $isToday = ($date === $today);
 
 // ---------- Read the log ----------
-// Needs activity_log(id, actor_id, action, target_id, details, created_at).
+// Reads activity_log(activity_log_id, user_id, action, target_type, target_id, details, created_at).
 // Optional extra columns are used if they exist: ip_address, result
 $stmt = $pdo->prepare(
-    "SELECT l.*,
+    "SELECT l.*, l.activity_log_id AS id, l.user_id AS actor_id,
             a.first_name AS a_first, a.last_name AS a_last, a.role AS a_role,
             t.first_name AS t_first, t.last_name AS t_last
      FROM activity_log l
-     LEFT JOIN users a ON a.id = l.actor_id
-     LEFT JOIN users t ON t.id = l.target_id
+     LEFT JOIN users a ON a.user_id = l.user_id
+     LEFT JOIN users t ON t.user_id = l.target_id AND l.target_type = 'user'
      WHERE DATE(l.created_at) = ?
-     ORDER BY l.created_at DESC, l.id DESC
+     ORDER BY l.created_at DESC, l.activity_log_id DESC
      LIMIT 500"
 );
 $stmt->execute([$date]);

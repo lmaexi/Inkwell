@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ---------- Username taken? ----------
     if (!$errors) {
-        $check = $pdo->prepare("SELECT id FROM users WHERE username = ?");
+        $check = $pdo->prepare("SELECT user_id FROM users WHERE username = ?");
         $check->execute([$old['username']]);
         if ($check->fetch()) {
             $errors[] = 'That username is already taken.';
@@ -85,18 +85,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $pdo->beginTransaction();
 
+                // Reader details and login are stored together in "users".
                 $pdo->prepare(
-                    "INSERT INTO users (username, password_hash, role)
-                     VALUES (?, ?, 'customer')"
-                )->execute([$old['username'], password_hash($password, PASSWORD_DEFAULT)]);
+                    "INSERT INTO users (first_name, middle_name, last_name, phone, username, password_hash, address, role)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, 'customer')"
+                )->execute([
+                    $old['first_name'],
+                    $old['middle_name'] !== '' ? $old['middle_name'] : null,
+                    $old['last_name'],
+                    $old['contact'],
+                    $old['username'],
+                    password_hash($password, PASSWORD_DEFAULT),
+                    $old['address']
+                ]);
                 $userId = (int)$pdo->lastInsertId();
 
+                // The ID goes in "customer_verifications" (one row per submission, starts as pending)
                 $pdo->prepare(
-                    "INSERT INTO customers (user_id, first_name, middle_name, last_name, phone, address, id_type, id_file)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-                )->execute([$userId,
-                    $old['first_name'], $old['middle_name'] !== '' ? $old['middle_name'] : null,
-                    $old['last_name'], $old['contact'], $old['address'], $old['id_type'], $savedName]);
+                    "INSERT INTO customer_verifications (customer_id, id_type, id_file, status, submitted_at)
+                     VALUES (?, ?, ?, 'pending', NOW())"
+                )->execute([$userId, $old['id_type'], $savedName]);
 
                 $pdo->commit();
 

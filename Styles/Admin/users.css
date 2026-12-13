@@ -82,8 +82,8 @@
 }
 .ua-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .ua-pill.active    { background: var(--lav-soft); color: var(--lav-soft-text); }
-.ua-pill.pending   { background: #FDF0D8; color: #8A5A00; }
-.ua-pill.verified  { background: #E4F4EA; color: #1F6B3A; }
+.ua-pill.pending, .ua-pill.changes_requested { background: #FDF0D8; color: #8A5A00; }
+.ua-pill.verified, .ua-pill.approved { background: #E4F4EA; color: #1F6B3A; }
 .ua-pill.suspended,
 .ua-pill.rejected  { background: #F9E1E6; color: #A33349; }
 

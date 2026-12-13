@@ -15,10 +15,7 @@ function peso($n) {
     return '₱' . number_format($n, $n == floor($n) ? 0 : 2);
 }
 
-// sales.customer_id and rentals.customer_id point to customers.id
-$c = $pdo->prepare("SELECT id FROM customers WHERE user_id = ?");
-$c->execute([(int)$sess['id']]);
-$cid = (int)$c->fetchColumn();
+$cid = (int)$sess['id'];
 
 // ---------- Filters ----------
 $type  = $_GET['type'] ?? 'all';       // all | purchase | rental
@@ -29,11 +26,26 @@ if (!in_array($range, ['all', '30d', '3m'], true)) $range = 'all';
 $since = ['all' => null, '30d' => date('Y-m-d', strtotime('-30 days')), '3m' => date('Y-m-d', strtotime('-3 months'))][$range];
 
 // ---------- Numbers for the top cards (always all time) ----------
-$s = $pdo->prepare("SELECT COALESCE(SUM(quantity),0) books, COALESCE(SUM(total),0) paid, COUNT(*) n, MIN(sold_at) first FROM sales WHERE customer_id = ?");
+$s = $pdo->prepare(
+    "SELECT COALESCE(SUM(si.quantity),0) books,
+            COALESCE(SUM(si.quantity * si.unit_price),0) paid,
+            COUNT(DISTINCT s.sales_id) n, MIN(s.sold_at) first
+     FROM sales s JOIN sale_items si ON si.sale_id = s.sales_id
+     WHERE s.customer_id = ?"
+);
 $s->execute([$cid]);
 $sum = $s->fetch();
 
-$r = $pdo->prepare("SELECT COUNT(*) n, COALESCE(SUM(days * daily_rate + late_fee),0) paid, MIN(date_borrowed) first FROM rentals WHERE customer_id = ? AND date_returned IS NOT NULL");
+$r = $pdo->prepare(
+    "SELECT COUNT(DISTINCT r.rental_id) n,
+            COALESCE(SUM(r.days * r.daily_rate + COALESCE(p.amount,0)),0) paid,
+            MIN(r.date_borrowed) first
+     FROM rentals r
+     LEFT JOIN (
+        SELECT rental_id, SUM(amount) AS amount FROM penalties WHERE status = 'paid' GROUP BY rental_id
+     ) p ON p.rental_id = r.rental_id
+     WHERE r.customer_id = ? AND r.date_returned IS NOT NULL"
+);
 $r->execute([$cid]);
 $rsum = $r->fetch();
 
@@ -45,8 +57,12 @@ $since_txt = $firstDates ? date('F Y', strtotime(min($firstDates))) : null;
 $rows = [];
 
 if ($type !== 'rental') {
-    $q = "SELECT s.id, s.quantity, s.total, s.sold_at AS d, b.title, b.author
-          FROM sales s JOIN books b ON b.id = s.book_id
+    $q = "SELECT s.sales_id AS id, si.quantity, si.quantity * si.unit_price AS total,
+                 s.sold_at AS d, b.title, a.name AS author
+          FROM sales s
+          JOIN sale_items si ON si.sale_id = s.sales_id
+          JOIN books b ON b.book_id = si.book_id
+          LEFT JOIN authors a ON a.author_id = b.author_id
           WHERE s.customer_id = ?" . ($since ? " AND DATE(s.sold_at) >= ?" : "") . " ORDER BY s.sold_at DESC LIMIT 200";
     $st = $pdo->prepare($q);
     $st->execute($since ? [$cid, $since] : [$cid]);
@@ -64,10 +80,16 @@ if ($type !== 'rental') {
 }
 
 if ($type !== 'purchase') {
-    $q = "SELECT r.id, r.days, r.days * r.daily_rate AS rental_fee, r.late_fee, r.date_borrowed, r.date_returned, b.title
-          FROM rentals r JOIN books b ON b.id = r.book_id
+    $q = "SELECT r.rental_id AS id, r.days, r.days * r.daily_rate AS rental_fee,
+                 COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount ELSE 0 END),0) AS penalties_paid,
+                 r.date_borrowed, r.date_returned, b.title
+          FROM rentals r
+          JOIN books b ON b.book_id = r.book_id
+          LEFT JOIN penalties p ON p.rental_id = r.rental_id
           WHERE r.customer_id = ? AND r.date_returned IS NOT NULL"
-          . ($since ? " AND r.date_returned >= ?" : "") . " ORDER BY r.date_returned DESC LIMIT 200";
+          . ($since ? " AND r.date_returned >= ?" : "")
+          . " GROUP BY r.rental_id, r.days, r.daily_rate, r.date_borrowed, r.date_returned, b.title
+             ORDER BY r.date_returned DESC LIMIT 200";
     $st = $pdo->prepare($q);
     $st->execute($since ? [$cid, $since] : [$cid]);
     foreach ($st as $x) {
@@ -77,8 +99,8 @@ if ($type !== 'purchase') {
         if ($days > 0 && (float)$x['rental_fee'] > 0) {
             $meta .= ' × ' . peso($x['rental_fee'] / $days);
         }
-        if ((float)$x['late_fee'] > 0) {
-            $meta .= ' + ' . peso($x['late_fee']) . ' late fee';
+        if ((float)$x['penalties_paid'] > 0) {
+            $meta .= ' + ' . peso($x['penalties_paid']) . ' paid penalties';
         }
         $rows[] = [
             'ts'     => strtotime($x['date_returned']),
@@ -86,8 +108,8 @@ if ($type !== 'purchase') {
             'title'  => $x['title'],
             'meta'   => $meta,
             'kind'   => 'Rental',
-            'amount' => (float)$x['rental_fee'] + (float)$x['late_fee'],
-            'status' => (float)$x['late_fee'] > 0 ? 'Returned late' : 'Returned',
+            'amount' => (float)$x['rental_fee'] + (float)$x['penalties_paid'],
+            'status' => (float)$x['penalties_paid'] > 0 ? 'Returned with charges' : 'Returned',
         ];
     }
 }

@@ -44,11 +44,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             session_regenerate_id(true);
 
-            $pdo->prepare("UPDATE users SET last_login = NOW() WHERE id = ?")
-                ->execute([$user['id']]);
+            $pdo->prepare("UPDATE users SET last_login = NOW() WHERE user_id = ?")
+                ->execute([$user['user_id']]);
 
             $_SESSION['user'] = [
-                'id'      => (int)$user['id'],
+                'id'      => (int)$user['user_id'],   // pages read $_SESSION['user']['id']
                 'name'    => trim($user['first_name'] . ' ' . $user['last_name']),
                 'role'    => $user['role'],
                 'version' => (int)($user['session_version'] ?? 1),

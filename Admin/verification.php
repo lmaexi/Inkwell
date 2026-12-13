@@ -6,7 +6,7 @@ require '../database/connection.php';
 $me = $_SESSION['user'] ?? null;
 $db = null;
 if ($me) {
-    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE user_id = ?");
     $s->execute([$me['id']]);
     $db = $s->fetch();
 }
@@ -35,7 +35,7 @@ function when($t, $long = false) {
 $labels = [
     'pending'           => ['Pending',           'pending'],
     'changes_requested' => ['Changes requested', 'changes'],
-    'verified'          => ['Approved',          'approved'],
+    'approved'          => ['Approved',          'approved'],
     'rejected'          => ['Rejected',          'rejected'],
 ];
 
@@ -46,14 +46,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid request.');
     }
 
-    $cid    = (int)($_POST['id'] ?? 0);
+    $vid    = (int)($_POST['id'] ?? 0);
     $action = $_POST['action'] ?? '';
     $note   = trim($_POST['note'] ?? '');
     $ticks  = count($_POST['confirm'] ?? []);
-    $map    = ['approve' => 'verified', 'changes' => 'changes_requested', 'reject' => 'rejected'];
+    $map    = ['approve' => 'approved', 'changes' => 'pending', 'reject' => 'rejected'];
 
-    $s = $pdo->prepare("SELECT * FROM customers WHERE id = ? AND user_id IS NOT NULL");
-    $s->execute([$cid]);
+    $s = $pdo->prepare(
+        "SELECT cv.*, cv.verification_id AS id, u.user_id, u.first_name, u.middle_name, u.last_name
+         FROM customer_verifications cv
+         JOIN users u ON u.user_id = cv.customer_id
+         WHERE cv.verification_id = ?"
+    );
+    $s->execute([$vid]);
     $c = $s->fetch();
 
     if (!$c || !isset($map[$action])) {
@@ -66,24 +71,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['flash'] = ['error', 'The note is too long (500 characters max).'];
     } else {
         $new = $map[$action];
-        $pdo->prepare("UPDATE customers SET verification = ?, review_note = ?, verified_by = ?, verified_at = NOW() WHERE id = ?")
-            ->execute([$new, $note !== '' ? $note : null, $meId, $cid]);
-        $pdo->prepare("INSERT INTO activity_log (actor_id, action, target_id, details) VALUES (?,?,?,?)")
-            ->execute([$meId, 'verification_' . $new, $c['user_id'], reqId($c) . ' ' . fullName($c)]);
-        $_SESSION['flash'] = ['success', fullName($c) . ': ' . $labels[$new][0] . '.'];
+        $pdo->prepare(
+            "UPDATE customer_verifications
+             SET status = ?, review_note = ?, reviewed_by = ?, reviewed_at = NOW()
+             WHERE verification_id = ?"
+        )->execute([$new, $note !== '' ? $note : null, $meId, $vid]);
+        $pdo->prepare("INSERT INTO activity_log (user_id, action, target_type, target_id, details) VALUES (?, ?, 'user', ?, ?)")
+            ->execute([
+                $meId,
+                $action === 'changes' ? 'verification_changes_requested' : 'verification_' . $new,
+                $c['user_id'],
+                reqId($c) . ' ' . fullName($c),
+            ]);
+        $decisionLabel = $action === 'changes' ? $labels['changes_requested'][0] : $labels[$new][0];
+        $_SESSION['flash'] = ['success', fullName($c) . ': ' . $decisionLabel . '.'];
     }
-    header('Location: verification.php?id=' . $cid . '&f=' . urlencode($_POST['f'] ?? 'all'));
+    header('Location: verification.php?id=' . $vid . '&f=' . urlencode($_POST['f'] ?? 'all'));
     exit;
 }
 
 // ---------- Numbers ----------
 $n = $pdo->query(
     "SELECT COUNT(*) total,
-            SUM(verification = 'pending') pending,
-            SUM(verification = 'changes_requested') changes,
-            SUM(verification = 'verified' AND DATE(verified_at) = CURDATE()) approved,
-            SUM(verification = 'rejected' AND DATE(verified_at) = CURDATE()) rejected
-     FROM customers WHERE user_id IS NOT NULL"
+            SUM(cv.status = 'pending' AND cv.reviewed_at IS NULL) pending,
+            SUM(cv.status = 'pending' AND cv.reviewed_at IS NOT NULL AND cv.review_note IS NOT NULL) changes,
+            SUM(cv.status = 'approved' AND DATE(cv.reviewed_at) = CURDATE()) approved,
+            SUM(cv.status = 'rejected' AND DATE(cv.reviewed_at) = CURDATE()) rejected
+     FROM customer_verifications cv
+     JOIN users u ON u.user_id = cv.customer_id
+     WHERE u.role = 'customer'"
 )->fetch();
 $n = array_map('intval', $n);
 $reviewed = $n['total'] - $n['pending'];
@@ -91,17 +107,26 @@ $reviewed = $n['total'] - $n['pending'];
 // ---------- List ----------
 $f = $_GET['f'] ?? 'all';
 $q = trim($_GET['q'] ?? '');
-$where  = ["c.user_id IS NOT NULL"];
+$where  = ["u.role = 'customer'"];
 $params = [];
-if ($f === 'pending')  $where[] = "c.verification = 'pending'";
-if ($f === 'reviewed') $where[] = "c.verification <> 'pending'";
+if ($f === 'pending')  $where[] = "cv.status = 'pending' AND cv.reviewed_at IS NULL";
+if ($f === 'reviewed') $where[] = "(cv.status <> 'pending' OR cv.reviewed_at IS NOT NULL)";
 if ($q !== '') {
-    $where[] = "(CONCAT(c.first_name,' ',c.last_name) LIKE :a OR u.username LIKE :b OR LPAD(c.id,3,'0') LIKE :c)";
+    $where[] = "(CONCAT(u.first_name,' ',u.last_name) LIKE :a OR u.username LIKE :b OR LPAD(cv.verification_id,3,'0') LIKE :c)";
     $params[':a'] = $params[':b'] = $params[':c'] = "%$q%";
 }
 $stmt = $pdo->prepare(
-    "SELECT c.*, u.username FROM customers c LEFT JOIN users u ON u.id = c.user_id
-     WHERE " . implode(' AND ', $where) . " ORDER BY c.submitted_at DESC, c.id DESC"
+    "SELECT cv.verification_id AS id, cv.customer_id, cv.id_type, cv.id_file,
+            CASE
+                WHEN cv.status = 'pending' AND cv.reviewed_at IS NOT NULL AND cv.review_note IS NOT NULL
+                    THEN 'changes_requested'
+                ELSE cv.status
+            END AS verification,
+            cv.review_note, cv.submitted_at, cv.reviewed_at, u.user_id, u.address,
+            u.username, u.first_name, u.middle_name, u.last_name, u.phone
+     FROM customer_verifications cv
+     JOIN users u ON u.user_id = cv.customer_id
+     WHERE " . implode(' AND ', $where) . " ORDER BY cv.submitted_at DESC, cv.verification_id DESC"
 );
 $stmt->execute($params);
 $list = $stmt->fetchAll();
