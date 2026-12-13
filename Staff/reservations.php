@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pdo->beginTransaction();
     try {
         $s = $pdo->prepare(
-            "SELECT rv.reservation_id AS id, rv.book_id, rv.status, rv.type, u.first_name, u.middle_name, u.last_name, b.title
+            "SELECT rv.reservation_id AS id, rv.book_id, rv.status, rv.type, rv.created_at, u.first_name, u.middle_name, u.last_name, b.title
              FROM reservations rv
              JOIN users u ON u.user_id = rv.user_id
              JOIN books b ON b.book_id = rv.book_id
@@ -46,9 +46,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $b = $pdo->prepare("SELECT stock FROM books WHERE book_id = ? FOR UPDATE");
             $b->execute([$rv['book_id']]);
             $stock = (int)$b->fetchColumn();
-            if ($stock - held_copies($pdo, (int)$rv['book_id'], 0) < 1) {
+            $free  = $stock - held_copies($pdo, (int)$rv['book_id'], 0);
+            if ($free < 1) {
                 $stop('There is no free copy of "' . $rv['title'] . '" to set aside yet.');
             }
+
+            // first come, first served: readers who reserved earlier get the free copies first
+            $a = $pdo->prepare("SELECT COUNT(*) FROM reservations
+                                WHERE book_id = ? AND status = 'pending'
+                                  AND (created_at < ? OR (created_at = ? AND reservation_id < ?))");
+            $a->execute([$rv['book_id'], $rv['created_at'], $rv['created_at'], $id]);
+            if ((int)$a->fetchColumn() >= $free) {
+                $stop('Other readers reserved "' . $rv['title'] . '" before ' . $who . '. Set aside their copy first, or cancel their reservation.');
+            }
+
             $pdo->prepare("UPDATE reservations SET status = 'ready', handled_by = ?, expires_at = DATE_ADD(NOW(), INTERVAL ? DAY) WHERE reservation_id = ?")
                 ->execute([$meId, $rules['hold_days'], $id]);
             log_activity($pdo, $meId, 'reservation_ready', 'reservation', $id, $who . ': ' . $rv['title']);
@@ -114,7 +125,9 @@ $stmt = $pdo->prepare(
             u.user_id AS customer_id, cv.status AS verification, u.first_name, u.middle_name, u.last_name, u.phone,
             b.book_id AS book_id, b.title, b.stock, COALESCE(a.name, '') AS author,
             (SELECT COUNT(*) FROM reservations x WHERE x.book_id = b.book_id AND x.status = 'ready'
-               AND (x.expires_at IS NULL OR x.expires_at > NOW())) AS held
+               AND (x.expires_at IS NULL OR x.expires_at > NOW())) AS held,
+            (SELECT COUNT(*) FROM reservations y WHERE y.book_id = b.book_id AND y.status = 'pending'
+               AND (y.created_at < rv.created_at OR (y.created_at = rv.created_at AND y.reservation_id < rv.reservation_id))) AS ahead
      FROM reservations rv
      JOIN users u ON u.user_id = rv.user_id
      JOIN books b ON b.book_id = rv.book_id
@@ -132,7 +145,7 @@ $tabs = ['pending' => ['Pending', $counts['pending']], 'ready' => ['Ready for pi
 
 $currentPage = 'reservations';
 $pageTitle   = 'Reservations';
-$extraCss    = '../Styles/staff/return.css';
+$extraCss    = '../Styles/staff/reservations.css';
 include __DIR__ . '/../includes/header.php';
 ?>
 <link rel="stylesheet" href="../Styles/staff/extra.css">
@@ -192,7 +205,7 @@ include __DIR__ . '/../includes/header.php';
                                 <th>Book</th>
                                 <th>Wants to</th>
                                 <th><?= $tab === 'ready' ? 'Held until' : ($tab === 'history' ? 'Closed' : 'Reserved on') ?></th>
-                                <th><?= $tab === 'history' ? 'Result' : 'Free copies' ?></th>
+                                <th><?= $tab === 'history' ? 'Result' : ($tab === 'ready' ? 'Hold' : 'Copies') ?></th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -202,8 +215,11 @@ include __DIR__ . '/../includes/header.php';
                         <?php endif; ?>
 
                         <?php foreach ($rows as $r) :
-                            $free = (int)$r['stock'] - (int)$r['held'];
-                            $go   = ($r['type'] === 'rent' ? 'rent.php' : 'sellSales.php') . '?customer=' . (int)$r['customer_id'] . '&book=' . (int)$r['book_id'];
+                            $free  = (int)$r['stock'] - (int)$r['held'];
+                            $ahead = (int)$r['ahead'];
+                            $can   = $free > $ahead;   // a copy is free and nobody earlier is waiting for it
+                            $soon  = $r['expires_at'] && strtotime($r['expires_at']) - time() < 86400;
+                            $go    = ($r['type'] === 'rent' ? 'rent.php' : 'sellSales.php') . '?customer=' . (int)$r['customer_id'] . '&book=' . (int)$r['book_id'];
                         ?>
                         <tr>
                             <td>
@@ -216,19 +232,26 @@ include __DIR__ . '/../includes/header.php';
                             </td>
                             <td><span class="badge"><?= $r['type'] === 'rent' ? 'Rent' : 'Buy' ?></span></td>
                             <td>
-                                <?php if ($tab === 'ready') : ?><?= $r['expires_at'] ? date('d M Y, g:i A', strtotime($r['expires_at'])) : '—' ?>
+                                <?php if ($tab === 'ready') : ?><span class="<?= $soon ? 'late-text' : '' ?>"><?= $r['expires_at'] ? date('d M Y, g:i A', strtotime($r['expires_at'])) : '—' ?></span>
                                 <?php elseif ($tab === 'history') : ?><?= $r['closed_at'] ? date('d M Y', strtotime($r['closed_at'])) : '—' ?>
                                 <?php else : ?><?= date('d M Y', strtotime($r['created_at'])) ?><?php endif; ?>
                             </td>
                             <td>
-                                <?php if ($tab === 'history') : ?><span class="badge"><?= e(ucfirst($r['status'])) ?></span>
-                                <?php else : ?><span class="<?= $free < 1 && $tab === 'pending' ? 'late-text' : '' ?>"><?= $tab === 'ready' ? '—' : max($free, 0) . ' of ' . (int)$r['stock'] ?></span><?php endif; ?>
+                                <?php if ($tab === 'history') : ?>
+                                    <span class="badge"><?= e(ucfirst($r['status'])) ?></span>
+                                <?php elseif ($tab === 'ready') : ?>
+                                    <span class="avail ok"><i class="bx bx-bookmark"></i> Set aside</span>
+                                <?php else : ?>
+                                    <span class="avail <?= $can ? 'ok' : 'wait' ?>"><?= $can ? 'Copy available' : ($free < 1 ? 'Waiting for a copy' : 'Others are first') ?></span>
+                                    <span class="ret-ref"><?= max($free, 0) ?> of <?= (int)$r['stock'] ?> free · #<?= $ahead + 1 ?> in line</span>
+                                <?php endif; ?>
                             </td>
                             <td class="x-actions">
                                 <?php if ($tab === 'pending') : ?>
                                     <form method="post" action="reservations.php?tab=pending">
                                         <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="action" value="ready">
-                                        <button class="btn btn-primary btn-sm" type="submit"<?= $free < 1 ? ' disabled title="No free copy yet"' : '' ?>>Set aside</button>
+                                        <button class="btn btn-primary btn-sm" type="submit"<?= $can ? '' : ' disabled' ?>><i class="bx bx-bookmark-plus"></i> Set aside</button>
+                                        <?php if (!$can) : ?><span class="hint"><?= $free < 1 ? 'No free copy yet' : 'Earlier readers go first' ?></span><?php endif; ?>
                                     </form>
                                 <?php elseif ($tab === 'ready') : ?>
                                     <a class="btn btn-primary btn-sm" href="<?= e($go) ?>"><?= $r['type'] === 'rent' ? 'Rent it' : 'Sell it' ?></a>

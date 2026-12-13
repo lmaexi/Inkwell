@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // the copy goes back on the shelf, unless it was lost
         $holdNote = '';
-        if ($cond !== 'lost') {
+        if ($cond === 'good') {
             $pdo->prepare("UPDATE books SET stock = stock + 1 WHERE book_id = ?")->execute([$r['book_id']]);
 
             // first come, first served: set the copy aside for the oldest waiting reservation
@@ -101,7 +101,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             full_name($r) . ': ' . $r['title'] . ($cond !== 'good' ? ' (' . $cond . ')' : '') . ($charges ? ' (charges ' . peso($charges) . ')' : ''));
         $pdo->commit();
 
-        $msg = ref_code('R', $rid) . ' returned: "' . $r['title'] . '"' . ($cond === 'lost' ? ' was reported lost.' : ' is back on the shelf.');
+        $msg = ref_code('R', $rid) . ' returned: "' . $r['title'] . '"'
+            . ($cond === 'good' ? ' is back on the shelf.' : ' was reported ' . $cond . ' and was not put back in stock.');
         if ($lateFee > 0) $msg .= ' Late fee ' . peso($lateFee) . '.';
         if ($extra > 0)   $msg .= ' ' . ucfirst($cond) . ' copy charge ' . peso($extra) . '.';
         if ($owed > 0)    $msg .= $collect ? ' Collected ' . peso($owed) . ' on top of the deposit.'
@@ -299,7 +300,7 @@ include __DIR__ . '/../includes/header.php';
                             <i class="bx bx-library"></i>
                             <div>
                                 <strong>Back on the shelf</strong>
-                                <p>Mark Returned restores one available copy, unless the book was lost.</p>
+                                <p>Mark Returned restores one available copy, only if the book is in good condition.</p>
                             </div>
                         </div>
                     </div>

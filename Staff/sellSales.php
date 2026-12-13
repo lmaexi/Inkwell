@@ -53,7 +53,6 @@ $S = [   // sales table: what we save  =>  the column it goes into
     'quantity'        => pickColumn($pdo, 'sales', ['quantity', 'qty', 'copies']),
     'unit_price'      => pickColumn($pdo, 'sales', ['unit_price', 'price']),
     'total'           => pickColumn($pdo, 'sales', ['total_amount', 'total', 'amount', 'total_price', 'grand_total']),
-    'payment_method'  => pickColumn($pdo, 'sales', ['payment_method', 'method']),
     'amount_received' => pickColumn($pdo, 'sales', ['amount_received', 'received', 'cash_received']),
     'change_given'    => pickColumn($pdo, 'sales', ['change_given', 'change_amount', 'change']),
     'sold_by'         => pickColumn($pdo, 'sales', ['sold_by', 'staff_id', 'created_by']),
@@ -72,8 +71,12 @@ if ($S['customer_id']) {
 $walkInFix = 'ALTER TABLE sales MODIFY customer_id INT NULL;';
 
 $booksReady = $priceCol && $stockCol;
-// after 3NF the sales table has no total column; quantity x unit_price is enough
-$salesReady = $S['book_id'] && (($S['quantity'] && $S['unit_price']) || $S['total']);
+// items live in sale_items; sales only holds the header (customer, staff, date)
+$itemCols = [];
+try {
+    $itemCols = $pdo->query("SHOW COLUMNS FROM sale_items")->fetchAll(PDO::FETCH_COLUMN);
+} catch (PDOException $ex) { /* table missing */ }
+$salesReady = $S['date'] && !array_diff(['sale_id', 'book_id', 'quantity', 'unit_price'], $itemCols);
 $ready      = $booksReady && $salesReady;
 
 // ---------- Complete the sale ----------
@@ -142,9 +145,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $pdo->prepare(
-            "INSERT INTO sales (customer_id, staff_id, payment_method, sold_at, reservation_id)
-             VALUES (?, ?, ?, NOW(), ?)"
-        )->execute([$customer, $userId, $method, $reservationId]);
+            "INSERT INTO sales (customer_id, staff_id, sold_at, reservation_id)
+             VALUES (?, ?, NOW(), ?)"
+        )->execute([$customer, $userId, $reservationId]);
         $saleId = (int)$pdo->lastInsertId();
         $pdo->prepare("INSERT INTO sale_items (sale_id, book_id, quantity, unit_price) VALUES (?, ?, ?, ?)")
             ->execute([$saleId, $bookId, $qty, $price]);
@@ -226,7 +229,7 @@ include '../includes/header.php';
             <?php if (!$booksReady) : ?>
                 <p class="sell-alert error">The books table needs a price column and a stock column (looked for: price, sale_price, stock, copies, quantity).</p>
             <?php elseif (!$salesReady) : ?>
-                <p class="sell-alert error">The sales table is missing or needs these columns: book_id, quantity and unit_price. Check the table and reload.</p>
+                <p class="sell-alert error">The sales tables are not set up: sale_items needs sale_id, book_id, quantity and unit_price, and sales needs sold_at.</p>
             <?php elseif (!$custNullable) : ?>
                 <p class="sell-alert error">Walk-in sales can't be saved yet. Run this once in phpMyAdmin (SQL tab): <strong><?= e($walkInFix) ?></strong></p>
             <?php elseif (!$books) : ?>

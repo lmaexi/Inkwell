@@ -39,6 +39,14 @@ $KNOWN = [
     'verification_changes_requested' => ['Requested verification changes','Verification', 'success'],
     'verification_rejected' => ['Rejected reader verification','Verification', 'success'],
     'settings_changed'      => ['Updated shop settings',       'Settings',     'success'],
+
+    // logged by the staff pages
+    'sale_completed'        => ['Completed a sale',            'Sales',        'success'],
+    'rental_created'        => ['Created a rental',            'Rentals',      'success'],
+    'customer_registered'   => ['Registered a walk-in customer','Accounts',    'success'],
+    'reservation_ready'     => ['Set a reservation aside',     'Reservations', 'success'],
+    'reservation_cancelled' => ['Cancelled a reservation',     'Reservations', 'success'],
+    'reservation_extended'  => ['Extended a reservation hold', 'Reservations', 'success'],
 ];
 
 // ---------- Which day? ----------

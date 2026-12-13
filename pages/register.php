@@ -8,7 +8,7 @@ $shopHours = 'Open daily, 9:00 AM – 7:00 PM';
 
 $errors = [];
 $old    = ['first_name' => '', 'middle_name' => '', 'last_name' => '',
-           'contact' => '', 'address' => '', 'id_type' => '', 'username' => ''];
+           'contact' => '', 'email' => '', 'address' => '', 'id_type' => '', 'username' => ''];
 
 $allowedIds = ['National ID (PhilSys)', "Driver's License", 'Passport', 'UMID', 'Postal ID', 'Student ID'];
 
@@ -26,6 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!preg_match('/^[0-9+\-\s]{7,15}$/', $old['contact'])) {
         $errors[] = 'Enter a valid contact number.';
+    }
+    if ($old['email'] === '') {
+        $errors[] = 'Email is required.';
+    } elseif (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Enter a valid email address.';
     }
     if ($old['address'] === '') {
         $errors[] = 'Address is required.';
@@ -70,6 +75,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'That username is already taken.';
         }
     }
+        if (!$errors && $old['email'] !== '') {
+        $checkMail = $pdo->prepare("SELECT user_id FROM users WHERE email = ?");
+        $checkMail->execute([$old['email']]);
+        if ($checkMail->fetch()) {
+            $errors[] = 'That email is already registered.';
+        }
+    }
 
     // ---------- Save ----------
     if (!$errors) {
@@ -87,13 +99,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Reader details and login are stored together in "users".
                 $pdo->prepare(
-                    "INSERT INTO users (first_name, middle_name, last_name, phone, username, password_hash, address, role)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, 'customer')"
+                    "INSERT INTO users (first_name, middle_name, last_name, phone, email, username, password_hash, address, role)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'customer')"
                 )->execute([
                     $old['first_name'],
                     $old['middle_name'] !== '' ? $old['middle_name'] : null,
                     $old['last_name'],
                     $old['contact'],
+                    $old['email'],
                     $old['username'],
                     password_hash($password, PASSWORD_DEFAULT),
                     $old['address']
@@ -214,6 +227,17 @@ function selected($a, $b) { return $a === $b ? 'selected' : ''; }
                                autocomplete="tel" aria-describedby="hint-contact" required>
                     </div>
                     <small class="field-hint is-help" id="hint-contact" data-help="We’ll only use this for your rentals and orders." aria-live="polite">We’ll only use this for your rentals and orders.</small>
+                </div>
+
+                <div class="field">
+                    <label for="email">Email<span class="opt">(optional)</span></label>
+                    <div class="inputBox">
+                        <i class="bx bx-envelope"></i>
+                        <input type="email" id="email" name="email" placeholder="you@example.com" maxlength="100"
+                            value="<?= htmlspecialchars($old['email']) ?>"
+                            autocomplete="email" aria-describedby="hint-email">
+                    </div>
+                    <small class="field-hint is-help" id="hint-email" data-help="For receipts and password help. You can add it later." aria-live="polite">For receipts and password help. You can add it later.</small>
                 </div>
 
                 <div class="field">
@@ -369,6 +393,7 @@ function selected($a, $b) { return $a === $b ? 'selected' : ''; }
             first_name: function (v) { return v.trim() ? '' : 'Enter your first name.'; },
             last_name:  function (v) { return v.trim() ? '' : 'Enter your surname.'; },
             contact:    function (v) { return /^[0-9+\-\s]{7,15}$/.test(v.trim()) ? '' : 'Enter a valid number, e.g. 0917 123 4567.'; },
+            email:      function (v) { return !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Enter a valid email, or leave it blank.'; },
             address:    function (v) { return v.trim() ? '' : 'Enter your address.'; },
             id_type:    function (v) { return v ? '' : 'Select the type of ID you will upload.'; },
             username:   function (v) { return /^[A-Za-z0-9_]{4,30}$/.test(v.trim()) ? '' : 'Use 4–30 letters, numbers or underscores.'; },
