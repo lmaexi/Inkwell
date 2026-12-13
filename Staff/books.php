@@ -27,6 +27,15 @@ function lookup_id(PDO $pdo, string $table, string $name): ?int {
         ->execute([$name]);
     return (int)$pdo->lastInsertId();
 }
+/** Check an uploaded cover photo. Returns an error message, or '' if it is fine. */
+function check_cover(array $f): string {
+    if ($f['error'] === UPLOAD_ERR_NO_FILE) return '';
+    if ($f['error'] !== UPLOAD_ERR_OK)      return 'The cover upload failed. Please try again.';
+    if ($f['size'] > 2 * 1024 * 1024)       return 'The cover must be 2 MB or smaller.';
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    return in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)
+        ? '' : 'The cover must be a JPG, PNG or WebP image.';
+}
 
 /** Current URL with some parameters changed. Empty values are dropped to keep links short. */
 function books_url(array $over = []): string {
@@ -100,6 +109,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Stock must be a whole number, zero or more.';
     } elseif ($id > 0 && !$pdo->query("SELECT 1 FROM books WHERE book_id = $id")->fetchColumn()) {
         $error = 'That book no longer exists.';
+    } elseif (($coverErr = check_cover($_FILES['cover'] ?? ['error' => UPLOAD_ERR_NO_FILE])) !== '') {
+        $error = $coverErr;
     } else {
         if ($type === 'rent') $price = null;   // keep unused prices empty
         if ($type === 'sale') $rate  = null;
@@ -108,18 +119,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $authorId = lookup_id($pdo, 'authors', $form['author']);
             $genreId  = lookup_id($pdo, 'genres', $form['genre']);
-            $isbn     = $form['isbn'] !== '' ? $form['isbn'] : null;
+                        $isbn     = $form['isbn'] !== '' ? $form['isbn'] : null;
+
+            // save the cover photo (optional)
+            $coverName = null;
+            if (!empty($_FILES['cover']['name']) && $_FILES['cover']['error'] === UPLOAD_ERR_OK) {
+                $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp']
+                       [(new finfo(FILEINFO_MIME_TYPE))->file($_FILES['cover']['tmp_name'])];
+                $dir = __DIR__ . '/../uploads/covers/';
+                if (!is_dir($dir)) mkdir($dir, 0775, true);
+                $coverName = bin2hex(random_bytes(12)) . '.' . $ext;
+                move_uploaded_file($_FILES['cover']['tmp_name'], $dir . $coverName);
+            }
 
             if ($id > 0) {
                 $pdo->prepare("UPDATE books SET isbn = ?, title = ?, author_id = ?, genre_id = ?, type = ?,
-                                      price = ?, rental_per_day = ?, stock = ? WHERE book_id = ?")
-                    ->execute([$isbn, $form['title'], $authorId, $genreId, $type, $price, $rate, $stock, $id]);
+                                      price = ?, rental_per_day = ?, stock = ?, cover_file = COALESCE(?, cover_file) WHERE book_id = ?")
+                    ->execute([$isbn, $form['title'], $authorId, $genreId, $type, $price, $rate, $stock, $coverName, $id]);
                 log_activity($pdo, (int)$user['id'], 'book_updated', 'book', $id, $form['title']);
                 $msg = '"' . $form['title'] . '" was updated.';
             } else {
-                $pdo->prepare("INSERT INTO books (isbn, title, author_id, genre_id, type, price, rental_per_day, stock)
-                               VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-                    ->execute([$isbn, $form['title'], $authorId, $genreId, $type, $price, $rate, $stock]);
+                $pdo->prepare("INSERT INTO books (isbn, title, author_id, genre_id, type, price, rental_per_day, stock, cover_file)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                    ->execute([$isbn, $form['title'], $authorId, $genreId, $type, $price, $rate, $stock, $coverName]);
                 $id = (int)$pdo->lastInsertId();
                 log_activity($pdo, (int)$user['id'], 'book_added', 'book', $id, $form['title']);
                 $msg = '"' . $form['title'] . '" was added to the catalog.';
@@ -307,6 +329,33 @@ a.bk-kpi-alert:hover { border-color: #B79CED; }
     .bk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) { .bk-kpis { grid-template-columns: minmax(0, 1fr); } }
+/* ---- cover photo field ---- */
+#m-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 8px 12px;
+    background: #FFFCF7;
+    border: 1px solid #E6DCEF;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #6B6275;
+    cursor: pointer;
+}
+#m-cover:focus { outline: 0; border-color: #B79CED; }
+#m-cover::file-selector-button {
+    margin-right: 12px;
+    padding: 8px 14px;
+    border: 1px solid #E6DCEF;
+    border-radius: 8px;
+    background: #EDE5FB;
+    color: #5B3FA0;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+#m-cover::file-selector-button:hover { background: rgba(155, 127, 224, .14); }
+label[for="m-cover"] .opt { font-weight: 500; color: #6B6275; }
 </style>
 
 <div class="layout">
@@ -544,13 +593,19 @@ a.bk-kpi-alert:hover { border-color: #B79CED; }
             <p class="alert error" role="alert"><i class="bx bx-error-circle"></i> <?= e($error) ?></p>
         <?php endif; ?>
 
-        <form method="post" action="books.php" id="bookForm">
+        <form method="post" action="books.php" id="bookForm" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <input type="hidden" name="id" id="m-id" value="<?= e($form['id']) ?>">
 
             <div class="m-field">
                 <label for="m-title">Title *</label>
                 <input type="text" id="m-title" name="title" required maxlength="150" value="<?= e($form['title']) ?>">
+            </div>
+
+            <div class="m-field">
+                <label for="m-cover">Cover photo <span class="opt">(optional)</span></label>
+                <input type="file" id="m-cover" name="cover" accept=".jpg,.jpeg,.png,.webp">
+                <small class="m-help">JPG, PNG or WebP, up to 2 MB.</small>
             </div>
 
             <div class="m-row">

@@ -1,2 +1,3 @@
 uploads/ids/*
 !uploads/ids/.gitkeep
+uploads/covers/*
