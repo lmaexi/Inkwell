@@ -57,15 +57,77 @@ $palette = [
         .glow  { background: radial-gradient(60% 50% at 50% 0%, rgba(139,111,209,.28), transparent 70%); }
         .grain { background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px); background-size: 22px 22px; }
         .cover { box-shadow: 0 30px 50px -18px rgba(0,0,0,.75), inset 7px 0 0 rgba(0,0,0,.14), inset 8px 0 0 rgba(255,255,255,.12); }
-        @keyframes drift { 0%,100% { transform: translateY(0) rotate(var(--r)); } 50% { transform: translateY(-10px) rotate(var(--r)); } }
+
+        /* drifting colour clouds behind the hero */
+        .orb { position: absolute; border-radius: 9999px; filter: blur(80px); opacity: .55; pointer-events: none; animation: orb 18s ease-in-out infinite; }
+        @keyframes orb { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(50px,-35px) scale(1.15); } 66% { transform: translate(-35px,35px) scale(.9); } }
+
+        /* twinkling stars */
+        .stars { position: absolute; inset: 0; pointer-events: none; opacity: .45; animation: twinkle 6s ease-in-out infinite;
+                 background-image: radial-gradient(circle,#fff 0 1px,transparent 1.6px), radial-gradient(circle,#CBB6F5 0 1.3px,transparent 2.2px);
+                 background-size: 210px 210px, 310px 310px; background-position: 0 0, 110px 150px; }
+        @keyframes twinkle { 0%,100% { opacity: .25; } 50% { opacity: .6; } }
+
+        /* light that follows the mouse */
+        .hero-glow { background: radial-gradient(440px circle at var(--mx,50%) var(--my,30%), rgba(183,156,237,.17), transparent 60%); }
+
+        /* floating covers */
+        @keyframes drift { 0%,100% { transform: translateY(0) rotate(var(--r)); } 50% { transform: translateY(-12px) rotate(var(--r)); } }
         .drift { animation: drift 7s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .drift { animation: none; } html { scroll-behavior: auto; } }
+        .par { transition: translate .3s ease-out; }
+
+        /* scroll reveal */
+        .reveal { opacity: 0; transform: translateY(30px); transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .8s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
+        .reveal.in { opacity: 1; transform: none; }
+        .lift { transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .8s cubic-bezier(.2,.8,.2,1), translate .3s ease, border-color .3s, box-shadow .3s;
+                transition-delay: var(--d, 0s), var(--d, 0s), 0s, 0s, 0s; }
+        .lift:hover { translate: 0 -8px; box-shadow: 0 24px 50px -22px rgba(139,111,209,.55); }
+
+        /* shimmering lavender words */
+        .shimmer { background: linear-gradient(90deg,#B79CED,#E4D8FA,#B79CED); background-size: 200% auto;
+                   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 4s linear infinite; }
+        @keyframes shimmer { to { background-position: 200% center; } }
+
+        /* rotating headline word (all words share one cell, so the line never jumps) */
+        .rot { display: inline-grid; vertical-align: bottom; }
+        .rot > span { grid-area: 1 / 1; opacity: 0; transform: translateY(.45em); transition: opacity .55s ease, transform .55s ease; }
+        .rot > span.on { opacity: 1; transform: none; }
+
+        /* scrolling strip */
+        .marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image: linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
+        .marquee-track { display: flex; width: max-content; animation: marquee 34s linear infinite; }
+        .marquee:hover .marquee-track { animation-play-state: paused; }
+        @keyframes marquee { to { transform: translateX(-50%); } }
+
+        /* shine sweep on main buttons */
+        .btn-shine { position: relative; overflow: hidden; }
+        .btn-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%); transform: translateX(-120%); animation: shine 3.6s ease-in-out infinite; }
+        @keyframes shine { 0%,55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+        /* little sparkles in the call to action */
+        .spark { position: absolute; color: rgba(203,182,245,.55); text-shadow: 0 0 18px rgba(183,156,237,.7); animation: spark 6s ease-in-out infinite; }
+        @keyframes spark { 0%,100% { transform: translateY(0) scale(1); opacity: .5; } 50% { transform: translateY(-14px) scale(1.25); opacity: 1; } }
+
+        .reveal-fallback .reveal { opacity: 1; transform: none; }
+
+        html { scroll-behavior: smooth; }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .reveal { opacity: 1; transform: none; transition: none; }
+            .orb, .stars, .drift, .shimmer, .marquee-track, .btn-shine::after, .spark { animation: none; }
+            .par, .lift { transition: none; }
+        }
     </style>
+    <noscript><style>.reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
+    <script>setTimeout(function () { if (!window.__revealOk) document.documentElement.classList.add("reveal-fallback"); }, 2500);</script>
 </head>
 <body class="bg-ink-950 font-sans text-[15px] leading-relaxed text-[#F1ECFA] antialiased">
 
+<div id="progress" class="fixed left-0 top-0 z-50 h-[3px] w-0 bg-gradient-to-r from-lav-500 via-lav-300 to-lav-400"></div>
+
 <!-- ================= Navigation ================= -->
-<header class="sticky top-0 z-30 border-b border-line/70 bg-ink-950/80 backdrop-blur">
+<header id="topbar" class="sticky top-0 z-30 border-b border-line/70 bg-ink-950/80 backdrop-blur transition-shadow duration-300">
     <div class="mx-auto flex h-[68px] max-w-6xl items-center justify-between px-6">
         <a href="#top" class="flex items-center gap-2.5 font-display text-[26px] font-bold">
             <span class="grid h-9 w-9 place-items-center rounded-xl bg-lav-400 text-xl text-ink-950"><i class="bx bx-book-open"></i></span>
@@ -112,52 +174,61 @@ $palette = [
 <main id="top">
 
 <!-- ================= Hero ================= -->
-<section class="relative overflow-hidden">
+<section id="hero" class="relative overflow-hidden">
     <div class="glow pointer-events-none absolute inset-0"></div>
+    <div class="orb -left-24 top-0 h-80 w-80 bg-lav-500/60"></div>
+    <div class="orb right-0 top-40 h-72 w-72 bg-lav-400/40" style="animation-delay:-6s"></div>
+    <div class="orb bottom-0 left-1/3 h-64 w-64 bg-[#6A4BB3]/50" style="animation-delay:-11s"></div>
+    <div class="stars"></div>
     <div class="grain pointer-events-none absolute inset-0 opacity-70"></div>
+    <div class="hero-glow pointer-events-none absolute inset-0"></div>
 
     <div class="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pb-24 pt-20 lg:grid-cols-[1.1fr_.9fr] lg:pt-28">
         <div>
-            <p class="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-ink-900 px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-lav-300">
-                <i class="bx bx-bookmark text-base"></i> Open for a good story
+            <p class="reveal mb-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-ink-900 px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-lav-300" style="--d:.05s">
+                <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-lav-400 opacity-75"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-lav-400"></span></span>
+                Open for a good story
             </p>
 
-            <h1 class="font-display text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-                Every story deserves<br> <span class="italic text-lav-400">a reader.</span>
+            <h1 class="reveal font-display text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl" style="--d:.15s">
+                Every story deserves<br> a
+                <span class="rot italic" id="rot" aria-live="polite">
+                    <span class="shimmer on">reader.</span><span class="shimmer">shelf.</span><span class="shimmer">second chance.</span>
+                </span>
             </h1>
 
-            <p class="mt-7 max-w-xl text-lg text-mute">
+            <p class="reveal mt-7 max-w-xl text-lg text-mute" style="--d:.28s">
                 Inkwell is a neighborhood bookshop with a lending shelf. Buy a favorite, borrow something new,
                 or reserve a title for later, all from one account.
             </p>
 
-            <div class="mt-10 flex flex-wrap gap-3">
+            <div class="reveal mt-10 flex flex-wrap gap-3" style="--d:.4s">
                 <?php if ($home) : ?>
-                    <a href="<?= $home ?>" class="rounded-xl bg-lav-400 px-7 py-3.5 font-extrabold text-ink-950 shadow-lg shadow-lav-500/20 transition hover:bg-lav-300">Go to my account</a>
+                    <a href="<?= $home ?>" class="btn-shine rounded-xl bg-lav-400 px-7 py-3.5 font-extrabold text-ink-950 shadow-lg shadow-lav-500/20 transition hover:-translate-y-0.5 hover:bg-lav-300">Go to my account</a>
                 <?php else : ?>
-                    <a href="pages/register.php" class="rounded-xl bg-lav-400 px-7 py-3.5 font-extrabold text-ink-950 shadow-lg shadow-lav-500/20 transition hover:bg-lav-300">Create your account</a>
+                    <a href="pages/register.php" class="btn-shine rounded-xl bg-lav-400 px-7 py-3.5 font-extrabold text-ink-950 shadow-lg shadow-lav-500/20 transition hover:-translate-y-0.5 hover:bg-lav-300">Create your account</a>
                     <a href="pages/login.php" class="rounded-xl border border-line px-7 py-3.5 font-extrabold transition hover:border-lav-400 hover:text-lav-300">Browse the shelves</a>
                 <?php endif; ?>
             </div>
 
-            <dl class="mt-14 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-8">
-                <div><dt class="text-xs text-mute">Borrow up to</dt><dd class="mt-1 font-display text-3xl font-semibold">3 books</dd></div>
-                <div><dt class="text-xs text-mute">Late fee</dt><dd class="mt-1 font-display text-3xl font-semibold">₱5<span class="text-base text-mute">/day</span></dd></div>
+            <dl class="reveal mt-14 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-8" style="--d:.52s">
+                <div><dt class="text-xs text-mute">Borrow up to</dt><dd class="mt-1 font-display text-3xl font-semibold"><span data-count="3">3</span> books</dd></div>
+                <div><dt class="text-xs text-mute">Late fee</dt><dd class="mt-1 font-display text-3xl font-semibold">₱<span data-count="5">5</span><span class="text-base text-mute">/day</span></dd></div>
                 <div><dt class="text-xs text-mute">Deposit</dt><dd class="mt-1 font-display text-3xl font-semibold">Refundable</dd></div>
             </dl>
         </div>
 
         <!-- stacked covers -->
-        <div class="relative mx-auto hidden h-[440px] w-full max-w-md lg:block" aria-hidden="true">
-            <div class="cover drift absolute left-2 top-14 flex h-72 w-48 flex-col justify-between rounded-r-md rounded-l-[3px] p-5 pl-7" style="--r:-9deg; background:#C7D3E3; color:#22324A; animation-delay:-2s">
+        <div id="covers" class="relative mx-auto hidden h-[440px] w-full max-w-md lg:block" aria-hidden="true">
+            <div class="cover par drift absolute left-2 top-14 flex h-72 w-48 flex-col justify-between rounded-r-md rounded-l-[3px] p-5 pl-7" style="--r:-9deg; background:#C7D3E3; color:#22324A; animation-delay:-2s; translate: calc(var(--px,0)*22px) calc(var(--py,0)*14px)">
                 <span class="text-[9px] font-extrabold uppercase tracking-widest opacity-70">A. de Saint-Exupéry</span>
                 <span class="font-display text-3xl font-bold leading-none">The Little Prince</span>
             </div>
-            <div class="cover drift absolute right-0 top-0 flex h-80 w-52 flex-col justify-between rounded-r-md rounded-l-[3px] p-5 pl-7" style="--r:7deg; background:#E2B05E; color:#3B2A0D">
+            <div class="cover par drift absolute right-0 top-0 flex h-80 w-52 flex-col justify-between rounded-r-md rounded-l-[3px] p-5 pl-7" style="--r:7deg; background:#E2B05E; color:#3B2A0D; translate: calc(var(--px,0)*-16px) calc(var(--py,0)*-10px)">
                 <span class="text-[9px] font-extrabold uppercase tracking-widest opacity-70">Paulo Coelho</span>
                 <span class="font-display text-4xl font-bold leading-none">The Alchemist</span>
             </div>
-            <div class="cover drift absolute bottom-0 left-24 flex h-72 w-48 flex-col justify-between rounded-r-md rounded-l-[3px] p-5 pl-7" style="--r:-2deg; background:#1F2A44; color:#C9D4F0; animation-delay:-4s">
+            <div class="cover par drift absolute bottom-0 left-24 flex h-72 w-48 flex-col justify-between rounded-r-md rounded-l-[3px] p-5 pl-7" style="--r:-2deg; background:#1F2A44; color:#C9D4F0; animation-delay:-4s; translate: calc(var(--px,0)*10px) calc(var(--py,0)*-18px)">
                 <span class="text-[9px] font-extrabold uppercase tracking-widest opacity-70">Matt Haig</span>
                 <span class="font-display text-3xl font-bold leading-none">The Midnight Library</span>
             </div>
@@ -165,29 +236,41 @@ $palette = [
     </div>
 </section>
 
+<!-- ================= Scrolling strip ================= -->
+<?php $tags = ['Fiction', 'Self-help', 'Wellness', 'Classics', 'Dystopian', 'Finance', 'Rent a favorite', 'Buy a keeper', 'Reserve for later', 'Open for a good story']; ?>
+<section class="border-y border-line bg-ink-900/70 py-5" aria-hidden="true">
+    <div class="marquee">
+        <div class="marquee-track font-display text-2xl italic text-mute">
+            <?php foreach (array_merge($tags, $tags) as $t) : ?>
+                <span class="flex items-center gap-10 whitespace-nowrap pr-10"><?= e($t) ?> <i class="bx bxs-star text-sm text-lav-400"></i></span>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+
 <!-- ================= How it works ================= -->
 <section id="how" class="border-y border-line bg-ink-900/60">
     <div class="mx-auto max-w-6xl px-6 py-24">
-        <div class="max-w-2xl">
+        <div class="reveal max-w-2xl">
             <p class="text-xs font-extrabold uppercase tracking-widest text-lav-400">How it works</p>
             <h2 class="mt-3 font-display text-4xl font-semibold sm:text-5xl">From first page to last, in three steps.</h2>
         </div>
 
         <ol class="mt-14 grid gap-6 md:grid-cols-3">
-            <li class="rounded-2xl border border-line bg-ink-800 p-7">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300"><i class="bx bx-user-plus"></i></span>
+            <li class="group lift reveal rounded-2xl border border-line bg-ink-800 p-7 hover:border-lav-500/70" style="--d:0s">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300 transition duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-lav-400/25"><i class="bx bx-user-plus"></i></span>
                 <p class="mt-6 font-display text-sm font-bold text-lav-400">01</p>
                 <h3 class="mt-1 font-display text-2xl font-bold">Create an account</h3>
                 <p class="mt-2 text-sm text-mute">Register and upload a photo of a valid ID. We review it so every borrower is someone we can trust.</p>
             </li>
-            <li class="rounded-2xl border border-line bg-ink-800 p-7">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300"><i class="bx bx-search-alt"></i></span>
+            <li class="group lift reveal rounded-2xl border border-line bg-ink-800 p-7 hover:border-lav-500/70" style="--d:.12s">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300 transition duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-lav-400/25"><i class="bx bx-search-alt"></i></span>
                 <p class="mt-6 font-display text-sm font-bold text-lav-400">02</p>
                 <h3 class="mt-1 font-display text-2xl font-bold">Browse and reserve</h3>
                 <p class="mt-2 text-sm text-mute">Search the shelves, see what is in stock, and reserve a book to rent or buy. Out of stock? Reserve it anyway.</p>
             </li>
-            <li class="rounded-2xl border border-line bg-ink-800 p-7">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300"><i class="bx bx-store-alt"></i></span>
+            <li class="group lift reveal rounded-2xl border border-line bg-ink-800 p-7 hover:border-lav-500/70" style="--d:.24s">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300 transition duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-lav-400/25"><i class="bx bx-store-alt"></i></span>
                 <p class="mt-6 font-display text-sm font-bold text-lav-400">03</p>
                 <h3 class="mt-1 font-display text-2xl font-bold">Pick up at the shop</h3>
                 <p class="mt-2 text-sm text-mute">Pay at the counter and take your book home. Bring rentals back by the due date and get your deposit back.</p>
@@ -199,7 +282,7 @@ $palette = [
 <!-- ================= The shelf ================= -->
 <section id="shelf" class="mx-auto max-w-6xl px-6 py-24">
     <div class="flex flex-wrap items-end justify-between gap-6">
-        <div class="max-w-2xl">
+        <div class="reveal max-w-2xl">
             <p class="text-xs font-extrabold uppercase tracking-widest text-lav-400">The shelf</p>
             <h2 class="mt-3 font-display text-4xl font-semibold sm:text-5xl">Fresh on the shelves.</h2>
             <p class="mt-3 text-mute">A few titles you can pick up today.</p>
@@ -211,14 +294,14 @@ $palette = [
 
     <?php if ($featured) : ?>
     <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <?php foreach ($featured as $b) :
+        <?php foreach ($featured as $i => $b) :
             [$bg, $ink] = $palette[crc32($b['title']) % count($palette)];
             $canBuy  = in_array($b['type'], ['sale', 'both'], true) && (float)$b['price'] > 0;
             $canRent = in_array($b['type'], ['rent', 'both'], true) && (float)$b['rental_per_day'] > 0;
         ?>
-        <article class="group overflow-hidden rounded-2xl border border-line bg-ink-800 transition hover:border-lav-500">
+        <article class="group lift reveal overflow-hidden rounded-2xl border border-line bg-ink-800 hover:border-lav-500" style="--d:<?= $i * .1 ?>s">
             <div class="grid place-items-center border-b border-line bg-gradient-to-b from-ink-700 to-[#3A2D52] px-6 py-8">
-                <div class="cover flex aspect-[3/4.2] w-28 flex-col justify-between rounded-r-md rounded-l-[3px] p-3 pl-5 transition duration-300 group-hover:-translate-y-1" style="background:<?= $bg ?>; color:<?= $ink ?>">
+                <div class="cover flex aspect-[3/4.2] w-28 flex-col justify-between rounded-r-md rounded-l-[3px] p-3 pl-5 transition duration-300 group-hover:-translate-y-2 group-hover:-rotate-3" style="background:<?= $bg ?>; color:<?= $ink ?>">
                     <span class="text-[7px] font-extrabold uppercase tracking-widest opacity-70"><?= e($b['author']) ?></span>
                     <span class="font-display text-lg font-bold leading-none"><?= e($b['title']) ?></span>
                 </div>
@@ -243,7 +326,7 @@ $palette = [
 <!-- ================= Why Inkwell ================= -->
 <section id="why" class="border-y border-line bg-ink-900/60">
     <div class="mx-auto max-w-6xl px-6 py-24">
-        <div class="max-w-2xl">
+        <div class="reveal max-w-2xl">
             <p class="text-xs font-extrabold uppercase tracking-widest text-lav-400">Why Inkwell</p>
             <h2 class="mt-3 font-display text-4xl font-semibold sm:text-5xl">A small shop that gets the details right.</h2>
         </div>
@@ -258,9 +341,9 @@ $palette = [
                 ['bx-history',      'Your reading history', 'See every purchase and returned rental, with dates and amounts, whenever you like.'],
                 ['bx-calendar-check','Never miss a due date','Your current rentals show what is due and when, so there are no surprises.'],
             ];
-            foreach ($perks as [$icon, $title, $text]) : ?>
-            <div class="rounded-2xl border border-line bg-ink-800 p-6 transition hover:border-lav-500/60">
-                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300"><i class="bx <?= $icon ?>"></i></span>
+            foreach ($perks as $i => [$icon, $title, $text]) : ?>
+            <div class="group lift reveal rounded-2xl border border-line bg-ink-800 p-6 hover:border-lav-500/60" style="--d:<?= ($i % 3) * .1 ?>s">
+                <span class="grid h-11 w-11 place-items-center rounded-xl bg-lav-400/15 text-2xl text-lav-300 transition duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-lav-400/25"><i class="bx <?= $icon ?>"></i></span>
                 <h3 class="mt-5 font-display text-2xl font-bold"><?= $title ?></h3>
                 <p class="mt-2 text-sm text-mute"><?= $text ?></p>
             </div>
@@ -271,16 +354,20 @@ $palette = [
 
 <!-- ================= Call to action ================= -->
 <section class="mx-auto max-w-6xl px-6 py-24">
-    <div class="relative overflow-hidden rounded-3xl border border-line bg-ink-800 px-8 py-16 text-center sm:px-16">
+    <div class="reveal relative overflow-hidden rounded-3xl border border-line bg-ink-800 px-8 py-16 text-center sm:px-16">
         <div class="glow pointer-events-none absolute inset-0"></div>
+        <i class="bx bxs-star spark left-[8%] top-[18%] text-2xl"></i>
+        <i class="bx bxs-heart spark right-[10%] top-[24%] text-xl" style="animation-delay:-2s"></i>
+        <i class="bx bxs-star spark bottom-[16%] left-[18%] text-lg" style="animation-delay:-4s"></i>
+        <i class="bx bx-book-heart spark bottom-[20%] right-[14%] text-3xl" style="animation-delay:-1s"></i>
         <div class="relative">
-            <h2 class="font-display text-4xl font-semibold sm:text-5xl">A new chapter starts with <span class="italic text-lav-400">you.</span></h2>
+            <h2 class="font-display text-4xl font-semibold sm:text-5xl">A new chapter starts with <span class="shimmer italic">you.</span></h2>
             <p class="mx-auto mt-4 max-w-xl text-mute">Create your free account in a few minutes and reserve your first book today.</p>
             <div class="mt-9 flex flex-wrap justify-center gap-3">
                 <?php if ($home) : ?>
-                    <a href="<?= $home ?>" class="rounded-xl bg-lav-400 px-8 py-3.5 font-extrabold text-ink-950 transition hover:bg-lav-300">Go to my account</a>
+                    <a href="<?= $home ?>" class="btn-shine rounded-xl bg-lav-400 px-8 py-3.5 font-extrabold text-ink-950 transition hover:-translate-y-0.5 hover:bg-lav-300">Go to my account</a>
                 <?php else : ?>
-                    <a href="pages/register.php" class="rounded-xl bg-lav-400 px-8 py-3.5 font-extrabold text-ink-950 transition hover:bg-lav-300">Create your account</a>
+                    <a href="pages/register.php" class="btn-shine rounded-xl bg-lav-400 px-8 py-3.5 font-extrabold text-ink-950 transition hover:-translate-y-0.5 hover:bg-lav-300">Create your account</a>
                     <a href="pages/login.php" class="rounded-xl border border-line px-8 py-3.5 font-extrabold transition hover:border-lav-400 hover:text-lav-300">I already have one</a>
                 <?php endif; ?>
             </div>
@@ -329,18 +416,83 @@ $palette = [
 </footer>
 
 <script>
-    const btn = document.getElementById('menuBtn');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fine   = matchMedia('(pointer: fine)').matches;
+
+    // ----- mobile menu -----
+    const btn  = document.getElementById('menuBtn');
     const menu = document.getElementById('mobileMenu');
+    const closeMenu = () => { menu.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); btn.querySelector('i').className = 'bx bx-menu'; };
     btn.addEventListener('click', () => {
         const open = menu.classList.toggle('hidden') === false;
         btn.setAttribute('aria-expanded', open);
         btn.querySelector('i').className = open ? 'bx bx-x' : 'bx bx-menu';
     });
-    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-        menu.classList.add('hidden');
-        btn.setAttribute('aria-expanded', 'false');
-        btn.querySelector('i').className = 'bx bx-menu';
-    }));
+    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+
+    // ----- reveal on scroll -----
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    }), { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach(el => reduce ? el.classList.add('in') : io.observe(el));
+    window.__revealOk = true;
+
+    // ----- scroll progress bar and header shadow -----
+    const bar = document.getElementById('progress');
+    const siteHeader = document.getElementById('topbar');
+    const onScroll = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        bar.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+        siteHeader.classList.toggle('shadow-lg', scrollY > 10);
+        siteHeader.classList.toggle('shadow-black/40', scrollY > 10);
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // ----- count up -----
+    if (!reduce) {
+        document.querySelectorAll('[data-count]').forEach(el => {
+            const end = Number(el.dataset.count);
+            const t0 = performance.now() + 500;
+            el.textContent = '0';
+            const tick = now => {
+                const p = Math.min(Math.max((now - t0) / 1300, 0), 1);
+                el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+                if (p < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+    }
+
+    // ----- rotating headline word -----
+    if (!reduce) {
+        const words = [...document.querySelectorAll('#rot > span')];
+        let w = 0;
+        setInterval(() => {
+            words[w].classList.remove('on');
+            w = (w + 1) % words.length;
+            words[w].classList.add('on');
+        }, 2800);
+    }
+
+    // ----- hero: light follows the mouse, covers float with it -----
+    const hero = document.getElementById('hero');
+    const covers = document.getElementById('covers');
+    if (!reduce && fine) {
+        hero.addEventListener('mousemove', e => {
+            const r = hero.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width;
+            const y = (e.clientY - r.top) / r.height;
+            hero.style.setProperty('--mx', (x * 100) + '%');
+            hero.style.setProperty('--my', (y * 100) + '%');
+            covers.style.setProperty('--px', ((x - .5) * 2).toFixed(3));
+            covers.style.setProperty('--py', ((y - .5) * 2).toFixed(3));
+        });
+        hero.addEventListener('mouseleave', () => {
+            covers.style.setProperty('--px', 0);
+            covers.style.setProperty('--py', 0);
+        });
+    }
 </script>
 
 </body>

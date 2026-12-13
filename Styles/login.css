@@ -29,6 +29,7 @@ body {
 
 .card {
     width: 420px;
+    max-width: calc(100vw - 32px);
     padding: 40px 34px;
     border-radius: 20px;
     background: var(--dark-bgColor);
@@ -129,3 +130,384 @@ body {
 .form-error   { background: rgba(255,159,176,.12); border: 1px solid #FF9FB0; color: #FF9FB0; }
 .form-success { background: rgba(183,156,237,.15); border: 1px solid #B79CED; color: #D4C4F7; }
 .form-error p { margin: 0; color: inherit; }
+
+/* ================= Login / Register: dreamy lavender background ================= */
+
+/* ---------- Fixed background layers stay in place as the page scrolls ---------- */
+body {
+    position: relative;
+    overflow-x: hidden;
+    background: #0F0B17;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(60% 50% at 12% 8%,  rgba(139, 111, 209, .50), transparent 62%),
+        radial-gradient(50% 45% at 92% 18%, rgba(183, 156, 237, .30), transparent 66%),
+        radial-gradient(55% 55% at 72% 102%, rgba(106, 75, 179, .45), transparent 66%),
+        radial-gradient(42% 42% at 4% 96%,  rgba(203, 182, 245, .20), transparent 70%);
+}
+
+/* Stars and vignette */
+body::after {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    content: "";
+    background-image:
+        radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .5) 100%),
+        radial-gradient(circle, rgba(255, 255, 255, .7) 0 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(203, 182, 245, .8) 0 1.3px, transparent 2.2px),
+        radial-gradient(circle, rgba(255, 255, 255, .6) 0 .8px, transparent 1.4px);
+    background-size: cover, 190px 190px, 270px 270px, 120px 120px;
+    background-position: center, 0 0, 90px 130px, 40px 70px;
+    background-repeat: no-repeat, repeat, repeat, repeat;
+}
+
+/* ---------- Floating little book icons ---------- */
+.bg-books { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+
+.bg-books i {
+    position: absolute;
+    color: rgba(203, 182, 245, .22);
+    text-shadow: 0 0 24px rgba(183, 156, 237, .55);
+    animation: floaty 9s ease-in-out infinite;
+}
+
+.bg-books i:nth-child(1) { top: 9%;  left: 8%;   font-size: 54px; --r: -14deg; }
+.bg-books i:nth-child(2) { top: 20%; right: 11%; font-size: 40px; --r: 12deg;  animation-delay: -2s; }
+.bg-books i:nth-child(3) { top: 64%; left: 6%;   font-size: 28px; --r: 0deg;   animation-delay: -4s; }
+.bg-books i:nth-child(4) { bottom: 8%; right: 9%; font-size: 62px; --r: 10deg;  animation-delay: -1s; }
+.bg-books i:nth-child(5) { top: 42%; right: 5%;  font-size: 26px; --r: 0deg;   animation-delay: -5s; }
+.bg-books i:nth-child(6) { bottom: 14%; left: 15%; font-size: 46px; --r: -8deg; animation-delay: -3s; }
+.bg-books i:nth-child(7) { top: 7%;  left: 44%;  font-size: 22px; --r: 0deg;   animation-delay: -6s; }
+.bg-books i:nth-child(8) { top: 80%; left: 52%;  font-size: 34px; --r: 14deg;  animation-delay: -7s; }
+
+@keyframes floaty {
+    0%, 100% { transform: translateY(0)     rotate(var(--r, 0deg)); }
+    50%      { transform: translateY(-16px) rotate(calc(var(--r, 0deg) + 5deg)); }
+}
+
+/* ---------- The card: frosted glass ---------- */
+body .card {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(160deg, rgba(44, 33, 62, .72), rgba(21, 16, 31, .80));
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgba(203, 182, 245, .24);
+    box-shadow:
+        0 0 0 8px rgba(183, 156, 237, .07),
+        0 40px 90px -25px rgba(139, 111, 209, .55),
+        inset 0 1px 0 rgba(255, 255, 255, .10);
+    animation: rise .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+/* light catching the top edge */
+body .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(70% 40% at 50% 0%, rgba(203, 182, 245, .18), transparent 70%);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* title with a soft lavender fade */
+body .card h1 {
+    background: linear-gradient(90deg, #FFFFFF, #CBB6F5);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* ---------- Inputs ---------- */
+body .inputBox input {
+    background: rgba(15, 11, 23, .62);
+    border-color: rgba(203, 182, 245, .16);
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+body .inputBox input:focus {
+    background: rgba(15, 11, 23, .85);
+    border-color: #B79CED;
+    box-shadow: 0 0 0 4px rgba(183, 156, 237, .18), 0 0 24px rgba(183, 156, 237, .22);
+}
+.inputBox:focus-within i { color: #CBB6F5; }
+
+/* ---------- Button ---------- */
+body .card button[type="submit"] {
+    background: linear-gradient(135deg, #CBB6F5 0%, #B79CED 50%, #9B7FE0 100%);
+    box-shadow: 0 14px 30px -10px rgba(183, 156, 237, .75), inset 0 1px 0 rgba(255, 255, 255, .4);
+    transition: transform .15s, box-shadow .2s, filter .2s;
+}
+body .card button[type="submit"]:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    box-shadow: 0 18px 36px -10px rgba(183, 156, 237, .9), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+body .card button[type="submit"]:active { transform: translateY(0); }
+body .card button[type="submit"]:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* ---------- Register page: keep the back link readable on the dark background ---------- */
+body .back-btn { position: relative; z-index: 1; color: #B8AFCB; }
+body .back-btn:hover { color: #fff; }
+
+.home-link {
+    position: fixed;
+    top: 20px;
+    left: 24px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: #B8AFCB;
+    text-decoration: none;
+    font-size: 15px;
+    transition: color .2s, border-color .2s;
+}
+.home-link i { color: inherit; font-size: 18px; }
+.home-link:hover { color: #fff; border-color: rgba(203, 182, 245, .3); }
+
+
+/* ===== Paste at the END of Styles/login.css (you can delete the old .home-link block) ===== */
+
+/* ---------- Top bar ---------- */
+.site-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px clamp(16px, 4vw, 40px);
+}
+.site-brand, .site-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: color .2s, border-color .2s;
+}
+.site-brand { font-size: 22px; font-weight: 700; color: var(--headings); }
+.site-brand i { font-size: 26px; color: #CBB6F5; }
+.site-back {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 15px;
+    color: #B8AFCB;
+}
+.site-back i { font-size: 18px; color: inherit; }
+.site-back:hover { color: #fff; border-color: rgba(203, 182, 245, .3); }
+
+/* ---------- Show / hide password ---------- */
+.inputBox input.has-toggle { padding-right: 54px; }
+
+.card .inputBox .toggle-pass {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: none;
+    color: var(--text-color);
+    cursor: pointer;
+}
+.card .inputBox .toggle-pass:hover { background: rgba(203, 182, 245, .12); color: #fff; }
+.card .inputBox .toggle-pass:focus-visible { outline: 2px solid #CBB6F5; outline-offset: 1px; }
+.card .inputBox .toggle-pass i {
+    position: static;
+    transform: none;
+    font-size: 22px;
+    color: inherit;
+}
+
+/* ---------- Login button: loading state ---------- */
+.card .btn-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+.card .btn-login[disabled] { cursor: progress; filter: saturate(.7) brightness(.92); }
+.btn-spin {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(27, 21, 40, .3);
+    border-top-color: #1B1528;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+}
+.btn-login.loading .btn-spin { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Footer ---------- */
+.site-footer {
+    position: fixed;
+    bottom: 14px; left: 0; right: 0;
+    z-index: 1;
+    text-align: center;
+    font-size: 13px;
+    color: #8F85A6;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 600px) {
+    .site-back span { display: none; }
+    .site-back { padding: 8px; }
+    .card { width: calc(100% - 32px); padding: 32px 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn-spin { animation: none; } }
+
+/* ---------- Fix: button text colour (the global * rule was greying the span) ---------- */
+.card .btn-login span { color: inherit; }
+
+/* ================= Info / context additions ================= */
+
+/* Privacy note under the button */
+.secure-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: #8F85A6;
+}
+.secure-note i { color: inherit; font-size: 15px; }
+
+/* Help line at the bottom of the card */
+.card-help {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(203, 182, 245, .14);
+    text-align: center;
+    font-size: 13.5px;
+    color: #B8AFCB;
+}
+.card-help a { color: #D4C4F7; font-weight: 700; text-decoration: none; }
+.card-help a:hover { text-decoration: underline; }
+
+/* Footer with shop details (replaces the earlier simple footer look) */
+.site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 22px;
+    padding: 0 16px;
+}
+.site-footer span { color: inherit; }
+.site-footer i { color: inherit; margin-right: 5px; vertical-align: middle; }
+.site-footer a { color: inherit; text-decoration: none; }
+.site-footer a:hover { color: #fff; text-decoration: underline; }
+
+
+/* ================= Layout: card + tiles below, footer in the page flow ================= */
+body {
+    flex-direction: column;
+    justify-content: center;   /* card, tiles and footer are centred together */
+    align-items: center;
+    padding: 88px 16px 20px;
+}
+.login-wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 8px 0 0;
+}
+.login-wrap .card { width: 100%; }
+
+.site-footer {
+    position: relative;
+    bottom: auto; left: auto; right: auto;
+    margin-top: 0;
+    padding: 16px 16px 6px;   /* ~16px gap under the tiles */
+}
+
+/* The three tiles under the card: 2 on the first row, 1 on the second (compact) */
+.perks {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 14px 0 0;
+}
+.perks li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid rgba(203, 182, 245, .2);
+    border-radius: 12px;
+    background: rgba(21, 16, 31, .55);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    font-size: 12.5px;
+    line-height: 1.25;
+    color: #CBB6F5;
+}
+.perks li i { color: inherit; font-size: 18px; }
+.perks li:nth-child(3) { grid-column: 1 / -1; }
+
+/* ================= Fields: label on top, message underneath ================= */
+.field { margin: 0 0 18px; }
+.field label {
+    display: block;
+    margin: 0 0 8px 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #CBB6F5;
+}
+.card .field .inputBox { margin: 0; }
+
+.field-hint {
+    display: block;
+    min-height: 18px;        /* reserved so the layout doesn't jump */
+    margin: 6px 0 0 4px;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+.field-hint.is-error { color: #FF9FB0; }
+.field-hint.is-warn  { color: #FFD58A; }
+
+.card .inputBox.invalid input { border-color: #FF9FB0; }
+.card .inputBox.invalid input:focus { box-shadow: 0 0 0 4px rgba(255, 159, 176, .18); }
+
+@media (max-width: 600px) {
+    .login-wrap .card { padding: 30px 20px; }
+}
+
+
+@media (max-width: 600px) { .home-link span { display: none; } }
+
+
+/* ---------- Respect people who prefer less motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .bg-books i, body .card { animation: none; }
+}
+
+/* fewer floating icons on small screens */
+@media (max-width: 600px) {
+    .bg-books i:nth-child(n+5) { display: none; }
+}
