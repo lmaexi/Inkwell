@@ -11,7 +11,7 @@ if (!function_exists('e')) {
 $me = $_SESSION['user'] ?? null;
 $user = null;
 if ($me) {
-    $s = $pdo->prepare("SELECT role, status FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT role, status FROM users WHERE user_id = ?");
     $s->execute([(int)$me['id']]);
     $user = $s->fetch();
 }
@@ -44,7 +44,6 @@ function peso($n): string { return '₱' . number_format((float)$n, 2); }
 // ---------- Which columns do your tables use? (add your names to a list if not found) ----------
 $priceCol  = pickColumn($pdo, 'books', ['price', 'sale_price', 'selling_price', 'buy_price', 'unit_price']);
 $stockCol  = pickColumn($pdo, 'books', ['stock', 'copies_available', 'copies', 'quantity']);
-$authorCol = pickColumn($pdo, 'books', ['author', 'author_name']);
 $isbnCol   = pickColumn($pdo, 'books', ['isbn']);
 $typeCol   = pickColumn($pdo, 'books', ['type', 'book_type', 'availability']);
 
@@ -105,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->beginTransaction();
 
         // lock the book row so two sales can't sell the same last copy
-        $s = $pdo->prepare("SELECT id, title, `$priceCol` AS price, `$stockCol` AS stock FROM books WHERE id = ? FOR UPDATE");
+        $s = $pdo->prepare("SELECT book_id AS id, title, `$priceCol` AS price, `$stockCol` AS stock FROM books WHERE book_id = ? FOR UPDATE");
         $s->execute([$bookId]);
         $book = $s->fetch();
 
@@ -127,47 +126,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // registered customer (0 = walk-in)
         $customer = null;
         if ($custId > 0) {
-            $s = $pdo->prepare("SELECT c.id FROM customers c JOIN users u ON u.id = c.user_id WHERE c.id = ? AND u.status = 'active'");
+            $s = $pdo->prepare("SELECT user_id FROM users WHERE user_id = ? AND role = 'customer' AND status = 'active'");
             $s->execute([$custId]);
             $customer = $s->fetchColumn() ?: null;
             if ($customer === null) { $pdo->rollBack(); $fail('That customer is not available.'); }
         }
 
-        if ($customer === null && $S['customer_id'] && !$custNullable) {
-            $pdo->rollBack();
-            $fail('Walk-in sales need customer_id to allow empty values. Run this once in phpMyAdmin: ' . $walkInFix);
+        $reservationId = null;
+        if ($customer !== null) {
+            $s = $pdo->prepare("SELECT reservation_id FROM reservations
+                                WHERE user_id = ? AND book_id = ? AND type = 'buy' AND status IN ('pending','ready')
+                                ORDER BY created_at, reservation_id LIMIT 1 FOR UPDATE");
+            $s->execute([$customer, $bookId]);
+            $reservationId = $s->fetchColumn() ?: null;
         }
 
-        // save the sale (only the columns your table has)
-        $values = [
-            'book_id' => $bookId, 'customer_id' => $customer, 'quantity' => $qty, 'unit_price' => $price,
-            'total' => $total, 'payment_method' => $method, 'amount_received' => $received,
-            'change_given' => $change, 'sold_by' => $userId,
-        ];
-        $cols = []; $marks = []; $params = [];
-        foreach ($values as $key => $val) {
-            if ($S[$key]) { $cols[] = "`{$S[$key]}`"; $marks[] = '?'; $params[] = $val; }
-        }
-        if ($S['date']) { $cols[] = "`{$S['date']}`"; $marks[] = 'NOW()'; }
-        $pdo->prepare("INSERT INTO sales (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $marks) . ")")->execute($params);
+        $pdo->prepare(
+            "INSERT INTO sales (customer_id, staff_id, payment_method, sold_at, reservation_id)
+             VALUES (?, ?, ?, NOW(), ?)"
+        )->execute([$customer, $userId, $method, $reservationId]);
+        $saleId = (int)$pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO sale_items (sale_id, book_id, quantity, unit_price) VALUES (?, ?, ?, ?)")
+            ->execute([$saleId, $bookId, $qty, $price]);
+        $pdo->prepare("INSERT INTO payments (sale_id, purpose, amount, method, received_by) VALUES (?, 'sale', ?, ?, ?)")
+            ->execute([$saleId, $total, $method, $userId]);
 
         // take the copies out of stock
-        $u = $pdo->prepare("UPDATE books SET `$stockCol` = `$stockCol` - ? WHERE id = ? AND `$stockCol` >= ?");
+        $u = $pdo->prepare("UPDATE books SET `$stockCol` = `$stockCol` - ? WHERE book_id = ? AND `$stockCol` >= ?");
         $u->execute([$qty, $bookId, $qty]);
         if ($u->rowCount() !== 1) { $pdo->rollBack(); $fail('Stock changed while saving. Please try again.'); }
 
-        // if this reader reserved the book to buy, mark that reservation fulfilled
-        if ($customer !== null) {
-            try {
-                $pdo->prepare("UPDATE reservations SET status = 'fulfilled', closed_at = NOW()
-                               WHERE customer_id = ? AND book_id = ? AND type = 'buy' AND status = 'pending'
-                               ORDER BY id ASC LIMIT 1")->execute([$customer, $bookId]);
-            } catch (PDOException $ex) { /* reservations table not created yet */ }
+        if ($reservationId) {
+            $pdo->prepare("UPDATE reservations SET status = 'fulfilled', closed_at = NOW(), handled_by = ?
+                           WHERE reservation_id = ?")
+                ->execute([$userId, $reservationId]);
         }
 
         // activity log
-        $pdo->prepare("INSERT INTO activity_log (actor_id, action, target_id, details) VALUES (?, 'sale_completed', NULL, ?)")
-            ->execute([$userId, mb_substr($book['title'] . ' × ' . $qty . ' · ' . peso($total) . ' · ' . $method, 0, 240)]);
+        $pdo->prepare("INSERT INTO activity_log (user_id, action, target_type, target_id, details) VALUES (?, 'sale_completed', 'sale', ?, ?)")
+            ->execute([$userId, $saleId, mb_substr($book['title'] . ' × ' . $qty . ' · ' . peso($total) . ' · ' . $method, 0, 240)]);
 
         $pdo->commit();
 
@@ -186,16 +183,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $books = [];
 $customers = [];
 if ($booksReady) {
-    $sel = "id, title, " . ($authorCol ? "`$authorCol` AS author" : "'' AS author") . ", `$priceCol` AS price, `$stockCol` AS stock, "
+    $sel = "b.book_id AS id, b.title, COALESCE(a.name, '') AS author, b.`$priceCol` AS price, b.`$stockCol` AS stock, "
          . ($isbnCol ? "`$isbnCol` AS isbn" : "'' AS isbn");
-    $where = "WHERE `$priceCol` > 0" . ($typeCol ? " AND LOWER(`$typeCol`) <> 'rent'" : '');
+    $where = "WHERE b.`$priceCol` > 0" . ($typeCol ? " AND LOWER(b.`$typeCol`) <> 'rent'" : '');
     try {
-        $books = $pdo->query("SELECT $sel FROM books $where ORDER BY title ASC")->fetchAll();
+        $books = $pdo->query("SELECT $sel FROM books b LEFT JOIN authors a ON a.author_id = b.author_id $where ORDER BY b.title ASC")->fetchAll();
     } catch (PDOException $ex) { error_log($ex->getMessage()); }
 }
 try {
-    $customers = $pdo->query("SELECT c.id, u.first_name, u.last_name FROM customers c JOIN users u ON u.id = c.user_id
-                              WHERE u.status = 'active' ORDER BY u.first_name, u.last_name")->fetchAll();
+    $customers = $pdo->query("SELECT user_id AS id, first_name, last_name FROM users
+                              WHERE role = 'customer' AND status = 'active' ORDER BY first_name, last_name")->fetchAll();
 } catch (PDOException $ex) { error_log($ex->getMessage()); }
 
 $isAdmin     = $user['role'] === 'admin';
@@ -254,7 +251,8 @@ include '../includes/header.php';
                                             data-title="<?= e($b['title']) ?>"
                                             data-price="<?= e($b['price']) ?>"
                                             data-stock="<?= (int)$b['stock'] ?>"
-                                            data-isbn="<?= e($b['isbn']) ?>">
+                                            data-isbn="<?= e($b['isbn']) ?>"
+                                            <?= (int)$b['stock'] < 1 ? 'disabled' : '' ?>>
                                         <?= e($b['title']) ?><?= $b['author'] !== '' ? ' — ' . e($b['author']) : '' ?><?= (int)$b['stock'] < 1 ? ' (out of stock)' : '' ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -299,11 +297,15 @@ include '../includes/header.php';
                             <div class="methods">
                                 <label class="method">
                                     <input type="radio" name="method" value="cash" checked>
-                                    <span class="pay-dot"></span> Cash
+                                    <span class="pay-icon"><i class="bx bx-money"></i></span>
+                                    <span class="pay-text"><strong>Cash</strong><small>Paid at the counter</small></span>
+                                    <span class="pay-dot"></span>
                                 </label>
                                 <label class="method">
                                     <input type="radio" name="method" value="gcash">
-                                    <span class="pay-dot"></span> GCash
+                                    <span class="pay-icon"><i class="bx bx-mobile-alt"></i></span>
+                                    <span class="pay-text"><strong>GCash</strong><small>Mobile wallet</small></span>
+                                    <span class="pay-dot"></span>
                                 </label>
                             </div>
                         </div>
@@ -311,9 +313,12 @@ include '../includes/header.php';
                         <div class="row cash-row" id="cashRow">
                             <div class="field">
                                 <label for="received">Amount received</label>
-                                <input type="number" id="received" name="received" min="0" step="0.01" value="">
+                                <div class="money-input">
+                                    <span>₱</span>
+                                    <input type="number" id="received" name="received" min="0" step="0.01" value="">
+                                </div>
                             </div>
-                            <div class="change">
+                            <div class="change" id="changeBox">
                                 <span id="changeLabel">Change to give</span>
                                 <strong id="change">₱0.00</strong>
                             </div>
@@ -372,7 +377,7 @@ include '../includes/header.php';
 
     function update() {
         const opt = book.selectedOptions[0];
-        if (!opt) return;
+        if (!opt) { $('submitBtn').disabled = true; return; }   // no book can be sold
 
         const price = parseFloat(opt.dataset.price) || 0;
         const stock = parseInt(opt.dataset.stock, 10) || 0;
@@ -400,6 +405,7 @@ include '../includes/header.php';
         $('change').textContent = money(cash ? Math.max(0, recv - total) : 0);
         $('changeLabel').textContent = short ? 'Still short by' : 'Change to give';
         if (short) $('change').textContent = money(total - recv);
+        $('changeBox').classList.toggle('short', short);
 
         const ok = stock >= 1 && q >= 1 && q <= stock && !short;
         $('submitBtn').disabled = !ok || <?= $ready && $books ? 'false' : 'true' ?>;

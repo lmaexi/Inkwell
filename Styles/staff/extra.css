@@ -1,0 +1,88 @@
+/* Styles/staff/extras.css
+   Extra pieces used by the updated staff pages (pagination, sale cart, return dialog).
+   Names start with "x-" so they never clash with your other stylesheets. */
+
+:root {
+    --x-card: #FFFCF7;
+    --x-border: #E6DCEF;
+    --x-text: #1B1528;
+    --x-muted: #6B6275;
+    --x-lav: #B79CED;
+    --x-lav-deep: #8B6FD1;
+    --x-lav-soft: #EDE5FB;
+    --x-danger: #A33349;
+    --x-danger-soft: #F9E1E6;
+}
+
+.x-muted { color: var(--x-muted); font-size: 12px; font-weight: 600; }
+.x-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.x-btn-sm { padding: 6px 12px; font-size: 13px; }
+.x-filter { width: 100%; margin-bottom: 8px; }
+
+/* ---------- Pagination ---------- */
+.x-pager { display: flex; gap: 6px; align-items: center; }
+.x-pager a, .x-pager span {
+    min-width: 34px; height: 34px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--x-border); border-radius: 10px;
+    background: var(--x-card); color: var(--x-text);
+    font-size: 13px; font-weight: 700; text-decoration: none;
+}
+.x-pager a:hover { background: var(--x-lav-soft); }
+.x-pager .x-current { background: var(--x-lav); border-color: var(--x-lav); }
+.x-pager .x-disabled { opacity: .45; }
+
+/* ---------- Sale cart ---------- */
+.x-add { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.x-add .x-grow { flex: 1 1 240px; margin-bottom: 0; }
+.x-add .x-qty { width: 90px; margin-bottom: 0; }
+.x-add .btn { margin-bottom: 0; }
+
+.x-cart { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.x-cart th { text-align: left; font-size: 12px; color: var(--x-muted); padding: 8px; }
+.x-cart td { padding: 10px 8px; border-top: 1px solid var(--x-border); vertical-align: middle; font-size: 14px; }
+.x-cart td strong { display: block; }
+.x-cart .x-empty { text-align: center; color: var(--x-muted); padding: 22px; }
+.x-cart tr.x-bad td { background: var(--x-danger-soft); }
+.x-line-qty { width: 76px; }
+.x-remove {
+    border: 0; background: none; color: var(--x-muted); cursor: pointer;
+    font-size: 18px; padding: 6px; border-radius: 8px;
+}
+.x-remove:hover { color: var(--x-danger); background: var(--x-danger-soft); }
+
+/* ---------- Return dialog ---------- */
+.x-modal {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(27, 21, 40, .55); padding: 16px;
+}
+.x-modal[hidden] { display: none; }
+.x-modal-box {
+    width: 100%; max-width: 460px; max-height: 92vh; overflow: auto;
+    background: var(--x-card); border: 1px solid var(--x-border);
+    border-radius: 18px; padding: 22px;
+    box-shadow: 0 24px 60px rgba(27, 21, 40, .3);
+}
+.x-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.x-modal-head h2 { margin: 0; font-size: 18px; }
+.x-modal-close { border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--x-muted); }
+.x-who { margin: 0 0 14px; }
+.x-who strong, .x-who span { display: block; }
+.x-who span { color: var(--x-muted); font-size: 13px; }
+.x-two { display: flex; gap: 12px; }
+.x-two .x-f { flex: 1; }
+.x-f { margin-bottom: 14px; }
+.x-f label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.x-f select, .x-f input { width: 100%; }
+.x-lines { margin: 4px 0 16px; padding: 0; }
+.x-lines div { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14px; }
+.x-lines dt { color: var(--x-muted); }
+.x-lines dd { margin: 0; font-weight: 700; }
+.x-lines .x-total { border-top: 1px solid var(--x-border); margin-top: 6px; padding-top: 12px; font-size: 16px; }
+.x-lines .x-total dt { color: var(--x-text); font-weight: 700; }
+.x-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; margin-bottom: 14px; }
+.x-check[hidden], [hidden] { display: none !important; }
+.x-modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

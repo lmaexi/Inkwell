@@ -7,7 +7,7 @@ date_default_timezone_set('Asia/Manila');
 $me = $_SESSION['user'] ?? null;
 $db = null;
 if ($me) {
-    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE user_id = ?");
     $s->execute([$me['id']]);
     $db = $s->fetch();
 }
@@ -75,7 +75,7 @@ try {
     }
     $lastSaved = $pdo->query(
         "SELECT s.updated_at, u.first_name, u.last_name
-         FROM settings s LEFT JOIN users u ON u.id = s.updated_by
+         FROM settings s LEFT JOIN users u ON u.user_id = s.updated_by
          ORDER BY s.updated_at DESC LIMIT 1"
     )->fetch() ?: null;
 } catch (PDOException $ex) {
@@ -137,14 +137,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $parts = [];
             foreach ($changes as $k => [$old, $val]) $parts[] = $LABELS[$k] . ': ' . $old . ' → ' . $val;
-            $pdo->prepare("INSERT INTO activity_log (actor_id, action, target_id, details) VALUES (?, 'settings_changed', NULL, ?)")
+            $pdo->prepare("INSERT INTO activity_log (user_id, action, target_type, target_id, details) VALUES (?, 'settings_changed', 'settings', NULL, ?)")
                 ->execute([$meId, mb_substr(implode('; ', $parts), 0, 240)]);
             $pdo->commit();
 
             $_SESSION['flash'] = ['type' => 'success', 'text' => 'Settings saved (' . count($changes) . ' change' . (count($changes) === 1 ? '' : 's') . ').'];
         }
     }
-    header('Location: settings.php');
+    header('Location: adminSettings.php');
     exit;
 }
 
@@ -224,7 +224,7 @@ include '../includes/header.php';
                 <span class="st-defaults-right">Admin access only</span>
             </div>
 
-            <form method="post" action="settings.php" id="settingsForm">
+            <form method="post" action="adminSettings.php" id="settingsForm">
                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
 
                 <!-- Account verification -->

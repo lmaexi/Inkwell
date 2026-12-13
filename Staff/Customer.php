@@ -1,21 +1,8 @@
 <?php
-session_start();
-require '../database/connection.php';
+require __DIR__ . '/../includes/bootstrap.php';
 
-// ---------- Staff or admin only ----------
-$me = $_SESSION['user'] ?? null;
-$db = null;
-if ($me) {
-    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE id = ?");
-    $s->execute([$me['id']]);
-    $db = $s->fetch();
-}
-if (!$me || !$db || !in_array($db['role'], ['staff', 'admin'], true) || $db['status'] !== 'active'
-    || (isset($me['version']) && (int)$me['version'] !== (int)$db['session_version'])) {
-    header('Location: ../pages/login.php');
-    exit;
-}
-$meId = (int)$me['id'];
+$user = require_role($pdo, STAFF_ROLES);
+$meId = (int)$user['id'];
 
 const MAX_BOOKS = 3;
 const PER_PAGE  = 10;
@@ -32,7 +19,7 @@ function fullName($r) { return trim(preg_replace('/\s+/', ' ', $r['first_name'] 
 
 // ---------- Register a walk-in customer ----------
 $error = '';
-$old = ['first_name' => '', 'middle_name' => '', 'last_name' => '', 'contact' => '', 'address' => '', 'id_type' => '', 'id_number' => ''];
+$old = ['first_name' => '', 'middle_name' => '', 'last_name' => '', 'contact' => '', 'address' => '', 'id_type' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($csrf, $_POST['csrf'] ?? '')) {
@@ -51,32 +38,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Address is required.';
     } elseif (!in_array($old['id_type'], $idTypes, true)) {
         $error = 'Choose the type of ID you checked.';
-    } elseif (strlen(preg_replace('/\s/', '', $old['id_number'])) < 4) {
-        $error = 'Enter the ID number (at least 4 characters).';
     } else {
-        $dupe = $pdo->prepare("SELECT 1 FROM customers WHERE REPLACE(REPLACE(phone,' ',''),'-','') = ?");
+        $dupe = $pdo->prepare(
+            "SELECT 1 FROM users
+             WHERE role = 'customer' AND REPLACE(REPLACE(phone,' ',''),'-','') = ?"
+        );
         $dupe->execute([preg_replace('/[\s-]/', '', $old['contact'])]);
 
         if ($dupe->fetchColumn()) {
             $error = 'A customer with this contact number already exists.';
         } else {
-            $last4 = substr(preg_replace('/\s/', '', $old['id_number']), -4);
-
             $pdo->beginTransaction();
             try {
-                // staff checked the ID in person, so the customer starts as verified
+                // Walk-in customers are also user accounts in the normalized schema.
+                $username = 'walkin_' . bin2hex(random_bytes(6));
                 $pdo->prepare(
-                    "INSERT INTO customers (user_id, first_name, middle_name, last_name, phone, address, id_type, id_last4,
-                                            verification, verified_by, verified_at)
-                     VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, 'verified', ?, NOW())"
+                    "INSERT INTO users (username, password_hash, first_name, middle_name, last_name, phone, address, role, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, 'customer', 'active')"
                 )->execute([
-                    $old['first_name'], $old['middle_name'] !== '' ? $old['middle_name'] : null, $old['last_name'],
-                    $old['contact'], $old['address'], $old['id_type'], $last4, $meId,
+                    $username,
+                    password_hash(bin2hex(random_bytes(18)), PASSWORD_DEFAULT),
+                    $old['first_name'],
+                    $old['middle_name'] !== '' ? $old['middle_name'] : null,
+                    $old['last_name'],
+                    $old['contact'],
+                    $old['address'],
                 ]);
                 $newId = (int)$pdo->lastInsertId();
 
-                $pdo->prepare("INSERT INTO activity_log (actor_id, action, target_id, details) VALUES (?,?,?,?)")
-                    ->execute([$meId, 'customer_registered', $newId, trim($old['first_name'] . ' ' . $old['last_name'])]);
+                $pdo->prepare(
+                    "INSERT INTO customer_verifications
+                        (customer_id, id_type, id_file, status, submitted_at, reviewed_by, reviewed_at)
+                     VALUES (?, ?, '', 'approved', NOW(), ?, NOW())"
+                )->execute([$newId, $old['id_type'], $meId]);
+
+                $pdo->prepare("INSERT INTO activity_log (user_id, action, target_type, target_id, details) VALUES (?, 'customer_registered', 'user', ?, ?)")
+                    ->execute([$meId, $newId, trim($old['first_name'] . ' ' . $old['last_name'])]);
                 $pdo->commit();
             } catch (Throwable $ex) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
@@ -92,7 +89,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---------- Numbers ----------
 $n = $pdo->query(
-    "SELECT COUNT(*) total, SUM(status = 'active') active, SUM(status = 'blocked') blocked FROM customers"
+    "SELECT COUNT(*) total,
+            SUM(status = 'active') active,
+            SUM(status = 'suspended') suspended
+     FROM users WHERE role = 'customer'"
 )->fetch();
 $n = array_map('intval', $n);
 $booksOut = (int)$pdo->query("SELECT COUNT(*) FROM rentals WHERE date_returned IS NULL")->fetchColumn();
@@ -101,24 +101,29 @@ $booksOut = (int)$pdo->query("SELECT COUNT(*) FROM rentals WHERE date_returned I
 $q    = trim($_GET['q'] ?? '');
 $page = max(1, (int)($_GET['page'] ?? 1));
 
-$where = '';
+$where = "WHERE u.role = 'customer'";
 $bind  = [];
 if ($q !== '') {
-    $where = "WHERE (CONCAT(c.first_name,' ',c.last_name) LIKE :a OR c.phone LIKE :b OR LPAD(c.id,4,'0') LIKE :c)";
+    $where .= " AND (CONCAT(u.first_name,' ',u.last_name) LIKE :a OR u.phone LIKE :b OR LPAD(u.user_id,4,'0') LIKE :c)";
     $bind  = [':a' => "%$q%", ':b' => "%$q%", ':c' => "%$q%"];
 }
 
-$cnt = $pdo->prepare("SELECT COUNT(*) FROM customers c $where");
+$cnt = $pdo->prepare("SELECT COUNT(*) FROM users u $where");
 $cnt->execute($bind);
 $matched = (int)$cnt->fetchColumn();
 $pages   = max(1, (int)ceil($matched / PER_PAGE));
 $page    = min($page, $pages);
 
 $stmt = $pdo->prepare(
-    "SELECT c.*,
-            (SELECT COUNT(*) FROM rentals r WHERE r.customer_id = c.id AND r.date_returned IS NULL) AS borrowed
-     FROM customers c $where
-     ORDER BY c.first_name, c.last_name
+    "SELECT u.user_id AS id, u.user_id, u.username, u.first_name, u.middle_name, u.last_name,
+            u.phone, u.address, u.status, cv.id_type,
+            (SELECT COUNT(*) FROM rentals r WHERE r.customer_id = u.user_id AND r.date_returned IS NULL) AS borrowed
+     FROM users u
+     LEFT JOIN customer_verifications cv ON cv.verification_id = (
+        SELECT MAX(cv2.verification_id) FROM customer_verifications cv2 WHERE cv2.customer_id = u.user_id
+     )
+     $where
+     ORDER BY u.first_name, u.last_name
      LIMIT :lim OFFSET :off"
 );
 foreach ($bind as $k => $v) $stmt->bindValue($k, $v);
@@ -203,17 +208,6 @@ include '../includes/header.php';
                         </div>
                     </div>
 
-                    <div class="row cu-r3">
-                        <div class="field">
-                            <label for="id_number">ID number</label>
-                            <div class="input-icon">
-                                <i class="bx bx-id-card"></i>
-                                <input type="text" id="id_number" name="id_number" value="<?= e($old['id_number']) ?>" placeholder="ID number" autocomplete="off" required>
-                            </div>
-                            <p class="help">Only the last 4 characters are saved.</p>
-                        </div>
-                    </div>
-
                     <hr>
 
                     <div class="form-foot">
@@ -228,7 +222,7 @@ include '../includes/header.php';
                 <div class="tableHead">
                     <div>
                         <h2 class="panel-title">Customer directory</h2>
-                        <p class="panel-sub"><?= $n['active'] ?> active · <?= $n['blocked'] ?> blocked · <?= $booksOut ?> book<?= $booksOut === 1 ? '' : 's' ?> currently borrowed</p>
+                        <p class="panel-sub"><?= $n['active'] ?> active · <?= $n['suspended'] ?> suspended · <?= $booksOut ?> book<?= $booksOut === 1 ? '' : 's' ?> currently borrowed</p>
                     </div>
                     <form method="get" action="Customer.php" class="cu-searchform">
                         <label class="cust-search">
@@ -259,13 +253,13 @@ include '../includes/header.php';
                             <tr>
                                 <td>
                                     <span class="cust-name"><?= e(fullName($r)) ?></span>
-                                    <span class="cust-code">C-<?= str_pad($r['id'], 4, '0', STR_PAD_LEFT) ?><?= $r['user_id'] ? ' · Online account' : '' ?></span>
+                                    <span class="cust-code">C-<?= str_pad($r['id'], 4, '0', STR_PAD_LEFT) ?> · <?= strpos((string)$r['username'], 'walkin_') === 0 ? 'Walk-in' : 'Online account' ?></span>
                                 </td>
                                 <td><?= e($r['phone'] ?: '—') ?></td>
                                 <td><?= e($r['address'] ?: '—') ?></td>
-                                <td><?= $r['id_type'] ? e($idShort[$r['id_type']] ?? $r['id_type']) . ($r['id_last4'] ? ' · ' . e($r['id_last4']) : '') : '—' ?></td>
+                                <td><?= $r['id_type'] ? e($idShort[$r['id_type']] ?? $r['id_type']) : '—' ?></td>
                                 <td><?= (int)$r['borrowed'] ?> / <?= MAX_BOOKS ?></td>
-                                <td><span class="badge<?= $r['status'] === 'blocked' ? ' blocked' : '' ?>"><?= ucfirst($r['status']) ?></span></td>
+                                <td><span class="badge<?= $r['status'] === 'suspended' ? ' blocked' : '' ?>"><?= ucfirst($r['status']) ?></span></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>

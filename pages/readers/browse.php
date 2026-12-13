@@ -2,8 +2,8 @@
 session_start();
 require '../../database/connection.php';
 
-// matches your reservations table: status enum('pending','fulfilled','cancelled'), type enum('rent','buy')
-const OPEN_STATUSES = ['pending'];   // statuses that count as an open reservation
+// Reservation statuses in the live schema include pending, ready, fulfilled, cancelled and expired.
+const OPEN_STATUSES = ['pending', 'ready'];   // statuses that count as an open reservation
 const TYPE_RENT     = 'rent';
 const TYPE_BUY      = 'buy';
 const MAX_RESERVATIONS = 3;
@@ -22,11 +22,24 @@ $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 
 // reader's ID status (decides what the pop-up tells them)
-$c = $pdo->prepare("SELECT id, verification FROM customers WHERE user_id = ?");
+$c = $pdo->prepare(
+    "SELECT u.user_id AS id, cv.review_note,
+            CASE
+                WHEN cv.status = 'pending' AND cv.reviewed_at IS NOT NULL AND cv.review_note IS NOT NULL
+                    THEN 'changes_requested'
+                ELSE cv.status
+            END AS verification
+     FROM users u
+     LEFT JOIN customer_verifications cv ON cv.verification_id = (
+        SELECT MAX(cv2.verification_id) FROM customer_verifications cv2 WHERE cv2.customer_id = u.user_id
+     )
+     WHERE u.user_id = ? AND u.role = 'customer' AND u.status = 'active'"
+);
 $c->execute([$uid]);
 $cust   = $c->fetch();
 $cid    = (int)($cust['id'] ?? 0);
 $ver    = $cust['verification'] ?? 'pending';
+$reviewNote = trim((string)($cust['review_note'] ?? ''));
 $openIn = "'" . implode("','", OPEN_STATUSES) . "'";   // built from the constant above, not user input
 
 // ---------- Reserve ----------
@@ -41,14 +54,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reser
     $bid     = (int)($_POST['book_id'] ?? 0);
     $purpose = $_POST['purpose'] ?? '';
 
-    $s = $pdo->prepare("SELECT * FROM books WHERE id = ?");
+    $s = $pdo->prepare("SELECT books.*, book_id AS id FROM books WHERE book_id = ?");
     $s->execute([$bid]);
     $book = $s->fetch();
 
-    $active = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE customer_id = ? AND status IN ($openIn)");
+    $active = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE user_id = ? AND status IN ($openIn)");
     $active->execute([$cid]);
 
-    $dupe = $pdo->prepare("SELECT 1 FROM reservations WHERE customer_id = ? AND book_id = ? AND status IN ($openIn)");
+    $dupe = $pdo->prepare("SELECT 1 FROM reservations WHERE user_id = ? AND book_id = ? AND status IN ($openIn)");
     $dupe->execute([$cid, $bid]);
 
     $okBuy  = $book && in_array($book['type'], ['sale', 'both'], true) && (float)$book['price'] > 0;
@@ -67,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reser
     } elseif ((int)$active->fetchColumn() >= MAX_RESERVATIONS) {
         $msg = ['error', 'You can have up to ' . MAX_RESERVATIONS . ' open reservations. Cancel one in My Reservations first.'];
     } else {
-        $pdo->prepare("INSERT INTO reservations (customer_id, book_id, type) VALUES (?, ?, ?)")
+        $pdo->prepare("INSERT INTO reservations (user_id, book_id, type) VALUES (?, ?, ?)")
             ->execute([$cid, $bid, $purpose === 'buy' ? TYPE_BUY : TYPE_RENT]);
         $msg = ['success', '"' . $book['title'] . '" is reserved. Track it in My Reservations.'];
     }
@@ -87,11 +100,11 @@ $where  = [];
 $params = [];
 
 if ($q !== '') {
-    $where[] = "(title LIKE :q1 OR author LIKE :q2 OR isbn LIKE :q3)";
+    $where[] = "(books.title LIKE :q1 OR a.name LIKE :q2 OR books.isbn LIKE :q3)";
     $params[':q1'] = $params[':q2'] = $params[':q3'] = "%$q%";
 }
 if ($genre !== '') {
-    $where[] = "genre = :genre";
+    $where[] = "books.genre_id = :genre";
     $params[':genre'] = $genre;
 }
 if ($type === 'buy') {
@@ -104,21 +117,25 @@ $orders = [
     'title' => 'title ASC',
     'low'   => 'price ASC, title ASC',
     'high'  => 'price DESC, title ASC',
-    'new'   => 'id DESC',
+    'new'   => 'book_id DESC',
 ];
 $orderBy = $orders[$sort] ?? $orders['title'];
 
 $stmt = $pdo->prepare(
-    "SELECT * FROM books" . ($where ? " WHERE " . implode(' AND ', $where) : "") . " ORDER BY $orderBy"
+    "SELECT books.*, books.book_id AS id, a.name AS author, g.name AS genre
+     FROM books
+     LEFT JOIN authors a ON a.author_id = books.author_id
+     LEFT JOIN genres g ON g.genre_id = books.genre_id"
+     . ($where ? " WHERE " . implode(' AND ', $where) : "") . " ORDER BY $orderBy"
 );
 $stmt->execute($params);
 $books = $stmt->fetchAll();
 
-$genres = $pdo->query("SELECT DISTINCT genre FROM books WHERE genre IS NOT NULL AND genre <> '' ORDER BY genre")
+$genres = $pdo->query("SELECT DISTINCT g.name FROM genres g JOIN books b ON b.genre_id = g.genre_id ORDER BY g.name")
               ->fetchAll(PDO::FETCH_COLUMN);
 
 // books this reader already reserved
-$m = $pdo->prepare("SELECT book_id FROM reservations WHERE customer_id = ? AND status IN ($openIn)");
+$m = $pdo->prepare("SELECT book_id FROM reservations WHERE user_id = ? AND status IN ($openIn)");
 $m->execute([$cid]);
 $mine = array_flip($m->fetchAll(PDO::FETCH_COLUMN));
 
@@ -310,12 +327,12 @@ foreach ($books as $b) {
             <div id="bmRentRow"><dt>Rent</dt><dd id="bmRent"></dd></div>
         </dl>
 
-        <?php if ($ver !== 'verified') : ?>
+        <?php if ($ver !== 'approved') : ?>
             <p class="bm-note warn"><i class="bx bx-id-card"></i>
                 <?php if ($ver === 'rejected') : ?>
-                    Your ID was not approved. You can reserve, but you can only rent after a new ID is accepted.
+                    Your ID was not approved.<?= $reviewNote !== '' ? ' ' . e($reviewNote) : '' ?> You can reserve, but you can only rent after a new ID is accepted.
                 <?php elseif ($ver === 'changes_requested') : ?>
-                    Your ID needs changes. You can reserve, but you can only rent once it is approved.
+                    Your ID needs changes.<?= $reviewNote !== '' ? ' ' . e($reviewNote) : '' ?> You can reserve, but you can only rent once it is approved.
                 <?php else : ?>
                     Your ID is still being reviewed. You can reserve now, but you can only rent once it is approved.
                 <?php endif; ?>

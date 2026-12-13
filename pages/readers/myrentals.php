@@ -17,7 +17,7 @@ if (!function_exists('e')) {
 $me = $_SESSION['user'] ?? null;
 $db = null;
 if ($me) {
-    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE id = ?");
+    $s = $pdo->prepare("SELECT role, status, session_version FROM users WHERE user_id = ?");
     $s->execute([$me['id']]);
     $db = $s->fetch();
 }
@@ -36,20 +36,19 @@ $maxBooks  = max(1, (int)setting($pdo, 'books_per_reader', '3'));
 function peso($n) { return '₱' . rtrim(rtrim(number_format((float)$n, 2), '0'), '.'); }
 
 // ---------- This reader's active rentals ----------
-// rentals(id, customer_id, book_id, days, date_borrowed, due_date, date_returned, deposit, rental_fee, late_fee, ...)
-// customers(id, user_id)    books(id, title, author, ...)
-// The daily rate is worked out from the rental itself (rental_fee / days).
+// Due dates and rental totals are calculated from the stored duration and daily rate.
 $rows = [];
 $dbError = false;
 try {
     $q = $pdo->prepare(
-        "SELECT r.id, r.date_borrowed, r.due_date, b.title, b.author,
-                ROUND(r.rental_fee / NULLIF(r.days, 0), 2) AS rate
+        "SELECT r.rental_id AS id, r.date_borrowed,
+                DATE_ADD(r.date_borrowed, INTERVAL r.days DAY) AS due_date,
+                b.title, a.name AS author, r.daily_rate AS rate
          FROM rentals r
-         JOIN customers c ON c.id = r.customer_id
-         JOIN books b     ON b.id = r.book_id
-         WHERE c.user_id = ? AND r.date_returned IS NULL
-         ORDER BY r.due_date ASC"
+         JOIN books b ON b.book_id = r.book_id
+         LEFT JOIN authors a ON a.author_id = b.author_id
+         WHERE r.customer_id = ? AND r.date_returned IS NULL
+         ORDER BY due_date ASC"
     );
     $q->execute([$userId]);
     $rows = $q->fetchAll();
